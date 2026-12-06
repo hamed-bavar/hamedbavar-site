@@ -9,8 +9,8 @@ export const AUTHOR = {
 	role: 'Software engineer, building LLM products',
 	photo: '/hamed.jpg',
 	email: 'hamedbavarnegin@gmail.com',
-	// Empty until the profile URL is known: every LinkedIn link stays hidden while this is ''.
-	linkedin: '',
+	// Leave empty ('') to hide every LinkedIn link.
+	linkedin: 'https://www.linkedin.com/in/hamedbavarnegin/',
 };
 
 // Topics a post can have. Add one here before using it in a post.
