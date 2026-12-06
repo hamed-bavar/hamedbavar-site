@@ -1,0 +1,39 @@
+---
+title: "Same prompt, 50 runs: why my agent only passed [41]"
+description: "One run told me nothing. Fifty showed three kinds of failure I would not have guessed."
+pubDate: 2026-12-28
+topic: Evals
+result:
+  label: "[41]/[50] runs passed"
+  number: "[41] of [50] runs passed"
+  sample: "50 synthetic support emails"
+  conditions: "same prompt, temperature [0.2]"
+  limit: "English only, no attachments"
+series: support-agent
+seriesPart: 2
+draft: true
+---
+
+Sample post to show the layout. Bracketed numbers get replaced with the real runs; it stays a draft until then.
+
+The first time I ran my support agent on a refund email, it got every field right. I almost moved on. Then I ran the *same* email fifty times, and it was right **[41]** times.
+
+## Fifty runs of one email
+
+I ran the same email through the agent fifty times and checked one thing each time: did it pull the right order id?
+
+```python title="run_eval.py"
+for run in range(50):
+    out = agent(email)
+    results.append(order_id_correct(out, expected))
+
+# 41 of 50 passed
+```
+
+## Yes or no beats 1 to 5
+
+I first scored tone on a 1 to 5 scale. The same reply got a 3 on one run and a 4 on the next, so the score moved more than my changes did. A check that answers one question with `True` or `False` held still.
+
+## What I still don't know
+
+I use fifty runs because it fits my budget, not because I proved it is enough. If you have a better rule for when a change is real, I'd like to hear it.

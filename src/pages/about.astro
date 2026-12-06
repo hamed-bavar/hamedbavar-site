@@ -1,0 +1,79 @@
+---
+import Base from '../layouts/Base.astro';
+import { Badge } from '../components/ui/badge';
+import { buttonVariants } from '../components/ui/button';
+import { Separator } from '../components/ui/separator';
+import { AUTHOR } from '../consts';
+
+const technologies = [
+	{ name: 'LLM work', items: ['Claude API', 'OpenAI API', 'Tool use', 'Structured output'] },
+	{ name: 'Evals and tracing', items: ['promptfoo', 'Langfuse', 'OpenTelemetry'] },
+	{ name: 'Backend', items: ['Python', 'FastAPI', 'Postgres', 'pgvector'] },
+	{ name: 'Frontend', items: ['React', 'TypeScript', 'Next.js', 'Astro'] },
+];
+const mail = `mailto:${AUTHOR.email}`;
+---
+
+<Base title="About" description={`${AUTHOR.name}: ${AUTHOR.role}.`}>
+	<div class="mx-auto max-w-[1040px] px-5 pt-14 pb-20 sm:px-8">
+		<div class="flex flex-wrap items-center gap-7">
+			<img src={AUTHOR.photo} alt={AUTHOR.name} width="120" height="120" class="size-[120px] shrink-0 rounded-full object-cover" />
+			<div>
+				<h1 class="mb-1.5 font-serif text-[40px] leading-tight font-bold">{AUTHOR.name}</h1>
+				<p class="text-[17px] text-muted-foreground">{AUTHOR.role}</p>
+			</div>
+		</div>
+
+		<Separator className="my-10" />
+
+		<div class="flex flex-wrap gap-12">
+			<section class="min-w-0 max-w-[620px] flex-[999_1_480px]">
+				<h2 class="mb-3 text-xl font-semibold tracking-tight">About me</h2>
+				<div class="flex flex-col gap-[18px] leading-[1.7] text-soft">
+					<p>
+						I’m a software engineer who works on the parts of LLM products that are hard to see: whether the answer is
+						right, how often, and what it costs. I build the whole thing, from the screen a support person uses to the
+						evals that tell me a change helped.
+					</p>
+					<p>
+						Years of React and TypeScript in production, for clients in Australia and Europe. Now I’m building one support
+						agent in public and writing up each step here.
+					</p>
+					<p>
+						The fastest way to reach me is{' '}
+						{AUTHOR.linkedin && <><a class="text-foreground underline underline-offset-4" href={AUTHOR.linkedin}>LinkedIn</a>{' or '}</>}
+						<a class="text-foreground underline underline-offset-4" href={mail}>email</a>.
+					</p>
+				</div>
+				<div class="mt-7 flex flex-wrap gap-2.5">
+					{AUTHOR.linkedin && <a href={AUTHOR.linkedin} class={buttonVariants()}>Message me on LinkedIn</a>}
+					<a href={mail} class={buttonVariants({ variant: AUTHOR.linkedin ? 'outline' : 'default' })}>Email me</a>
+				</div>
+			</section>
+
+			<aside class="min-w-0 flex-[1_1_280px]">
+				<div class="rounded-xl border px-6 py-5.5">
+					<div class="font-semibold">Technologies</div>
+					<div class="mb-4 text-sm text-muted-foreground">What I use for this work</div>
+					{
+						technologies.map((g) => (
+							<div class="mb-4">
+								<div class="mb-2 text-[13px] font-medium text-muted-foreground">{g.name}</div>
+								<div class="flex flex-wrap gap-1.5">
+									{g.items.map((i) => (
+										<Badge variant="secondary">{i}</Badge>
+									))}
+								</div>
+							</div>
+						))
+					}
+				</div>
+				<div class="mt-4 flex flex-col gap-2 rounded-xl border px-6 py-4.5 text-[15px]">
+					<div class="font-semibold">Elsewhere</div>
+					{AUTHOR.linkedin && <a class="text-soft underline underline-offset-4" href={AUTHOR.linkedin}>LinkedIn</a>}
+					<a class="text-soft underline underline-offset-4" href={mail}>{AUTHOR.email}</a>
+				</div>
+			</aside>
+		</div>
+	</div>
+</Base>

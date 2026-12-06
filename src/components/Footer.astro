@@ -1,0 +1,16 @@
+---
+import { AUTHOR } from '../consts';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t">
+	<div class="mx-auto flex max-w-[1040px] flex-wrap justify-between gap-4 px-5 py-6 text-sm text-muted-foreground sm:px-8">
+		<span>© {year} {AUTHOR.name}</span>
+		<span class="flex gap-5">
+			<a class="hover:text-foreground" href="/rss.xml">RSS</a>
+			{AUTHOR.linkedin && <a class="hover:text-foreground" href={AUTHOR.linkedin}>LinkedIn</a>}
+			<a class="hover:text-foreground" href={`mailto:${AUTHOR.email}`}>Email</a>
+		</span>
+	</div>
+</footer>

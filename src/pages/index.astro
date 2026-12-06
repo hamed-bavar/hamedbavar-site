@@ -1,0 +1,53 @@
+---
+import Base from '../layouts/Base.astro';
+import { PostList, type PostRow } from '../components/PostList';
+import SeriesCard from '../components/SeriesCard.astro';
+import { AUTHOR, SERIES, SITE_DESCRIPTION } from '../consts';
+import { formatDate, getPosts, readingMinutes, seriesPosts } from '../lib/posts';
+
+const posts = await getPosts();
+const rows: PostRow[] = posts.map((p) => ({
+	href: `/blog/${p.id}/`,
+	title: p.data.title,
+	description: p.data.description,
+	topic: p.data.topic,
+	date: formatDate(p.data.pubDate),
+	minutes: readingMinutes(p.body),
+	result: p.data.result.label,
+}));
+const topics = [...new Set(posts.map((p) => p.data.topic))];
+
+// Show the series card once the series has a post
+const seriesKey = Object.keys(SERIES).find((k) => seriesPosts(posts, k).length > 0);
+const firstOfSeries = seriesKey ? seriesPosts(posts, seriesKey)[0] : undefined;
+---
+
+<Base>
+	<div class="mx-auto max-w-[1040px] px-5 pt-14 pb-20 sm:px-8">
+		<h1 class="mb-2.5 text-4xl font-bold tracking-tight">Writing</h1>
+		<div class="mb-8 flex items-center gap-[18px]">
+			<img src={AUTHOR.photo} alt={AUTHOR.name} width="64" height="64" class="size-16 shrink-0 rounded-full object-cover" />
+			<p class="max-w-[620px] text-[17px] text-muted-foreground">{SITE_DESCRIPTION}</p>
+		</div>
+
+		{
+			seriesKey && firstOfSeries && (
+				<SeriesCard
+					title={SERIES[seriesKey].title}
+					parts={SERIES[seriesKey].parts}
+					startHref={`/blog/${firstOfSeries.id}/`}
+				/>
+			)
+		}
+
+		{
+			rows.length > 0 ? (
+				<PostList client:load posts={rows} topics={topics} />
+			) : (
+				<div class="max-w-[760px] rounded-xl border border-dashed px-6 py-10 text-center text-muted-foreground">
+					The first post is on its way.
+				</div>
+			)
+		}
+	</div>
+</Base>

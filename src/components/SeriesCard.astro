@@ -1,0 +1,20 @@
+---
+import { Badge } from './ui/badge';
+import { buttonVariants } from './ui/button';
+
+interface Props {
+	title: string;
+	parts: number;
+	startHref: string;
+}
+const { title, parts, startHref } = Astro.props;
+---
+
+<div class="mb-8 flex max-w-[760px] flex-wrap items-center gap-3.5 rounded-xl bg-card px-5 py-4">
+	<div class="min-w-0 flex-1">
+		<div class="text-xs font-medium text-muted-foreground">Series</div>
+		<div class="font-semibold">{title}</div>
+	</div>
+	<Badge variant="secondary">{parts} parts</Badge>
+	<a href={startHref} class={buttonVariants({ variant: 'outline' })}>Start at part 1</a>
+</div>

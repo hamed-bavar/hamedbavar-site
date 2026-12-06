@@ -1,0 +1,30 @@
+---
+import { ThemeToggle } from './ThemeToggle';
+import { SITE_TITLE } from '../consts';
+
+const path = Astro.url.pathname;
+const links = [
+	{ href: '/', label: 'Writing', active: path === '/' || path.startsWith('/blog') },
+	{ href: '/about/', label: 'About', active: path.startsWith('/about') },
+];
+---
+
+<header class="border-b">
+	<div class="mx-auto flex h-16 max-w-[1040px] items-center gap-8 px-5 sm:px-8">
+		<a href="/" class="font-serif text-xl font-bold">{SITE_TITLE}</a>
+		<nav class="flex flex-1 gap-6 text-sm font-medium">
+			{
+				links.map((l) => (
+					<a
+						href={l.href}
+						aria-current={l.active ? 'page' : undefined}
+						class:list={['transition-colors hover:text-foreground', l.active ? 'text-foreground' : 'text-muted-foreground']}
+					>
+						{l.label}
+					</a>
+				))
+			}
+		</nav>
+		<ThemeToggle client:load />
+	</div>
+</header>

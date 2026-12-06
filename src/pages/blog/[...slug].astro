@@ -1,0 +1,129 @@
+---
+import { render } from 'astro:content';
+import { CircleCheck } from 'lucide-react';
+import Base from '../../layouts/Base.astro';
+import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
+import { Badge } from '../../components/ui/badge';
+import { buttonVariants } from '../../components/ui/button';
+import { SERIES } from '../../consts';
+import { formatDate, getPosts, type Post, readingMinutes, seriesPosts } from '../../lib/posts';
+
+export async function getStaticPaths() {
+	const posts = await getPosts();
+	return posts.map((post) => ({ params: { slug: post.id }, props: { post, posts } }));
+}
+
+interface Props {
+	post: Post;
+	posts: Post[];
+}
+const { post, posts } = Astro.props;
+const { data } = post;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2);
+
+const series = data.series ? SERIES[data.series] : undefined;
+const inSeries = data.series ? seriesPosts(posts, data.series) : [];
+const idx = inSeries.findIndex((p) => p.id === post.id);
+const prev = idx > 0 ? inSeries[idx - 1] : undefined;
+const next = idx >= 0 && idx < inSeries.length - 1 ? inSeries[idx + 1] : undefined;
+---
+
+<Base title={data.title} description={data.description} type="article">
+	<div class="mx-auto flex max-w-[1040px] items-start gap-14 px-5 pt-10 pb-20 sm:px-8">
+		<article class="min-w-0 max-w-[700px] flex-1">
+			<a href="/" class={buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-3 text-muted-foreground' })}>← All writing</a>
+
+			<div class="mt-6 mb-3.5 flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground">
+				<Badge variant="secondary">{data.topic}</Badge>
+				<time datetime={data.pubDate.toISOString()}>{formatDate(data.pubDate, 'long')}</time>
+				<span>·</span>
+				<span>{readingMinutes(post.body)} min read</span>
+				{data.draft && <Badge variant="outline">Draft</Badge>}
+			</div>
+			<h1 class="mb-3 text-[40px] leading-[1.15] font-bold tracking-tight">{data.title}</h1>
+			<p class="mb-7 text-[19px] text-muted-foreground">{data.description}</p>
+
+			{
+				series && (
+					<div class="mb-9 rounded-xl border px-5 py-4">
+						<div class="text-xs font-medium text-muted-foreground">
+							Series · part {data.seriesPart} of {series.parts}
+						</div>
+						<div class="mb-2 font-semibold">{series.title}</div>
+						<ol class="flex flex-col gap-0.5 text-[15px]">
+							{inSeries.map((p) =>
+								p.id === post.id ? (
+									<li class="font-semibold">
+										{p.data.seriesPart}. {p.data.title} <span class="text-xs font-medium text-muted-foreground">(you are here)</span>
+									</li>
+								) : (
+									<li>
+										<a href={`/blog/${p.id}/`} class="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+											{p.data.seriesPart}. {p.data.title}
+										</a>
+									</li>
+								),
+							)}
+						</ol>
+					</div>
+				)
+			}
+
+			<div class="prose max-w-none text-[17px] leading-[1.75]">
+				<Content />
+			</div>
+
+			<Alert className="mt-8">
+				<CircleCheck />
+				<AlertTitle>Result</AlertTitle>
+				<AlertDescription>
+					{data.result.number}, on {data.result.sample}, {data.result.conditions}. {data.result.limit}.
+				</AlertDescription>
+			</Alert>
+
+			{
+				(data.linkedinPost || data.repo) && (
+					<div class="mt-10 flex flex-wrap gap-2.5 border-t pt-7">
+						{data.linkedinPost && <a href={data.linkedinPost} class={buttonVariants()}>Discuss on LinkedIn</a>}
+						{data.repo && <a href={data.repo} class={buttonVariants({ variant: 'outline' })}>Code on GitHub</a>}
+					</div>
+				)
+			}
+
+			{
+				(prev || next) && (
+					<nav class="mt-9 flex gap-4" aria-label="Series navigation">
+						{prev ? (
+							<a href={`/blog/${prev.id}/`} class="flex-1 rounded-xl border px-4.5 py-3.5 hover:bg-accent">
+								<div class="text-[13px] text-muted-foreground">← Previous</div>
+								<div class="text-[15px] font-medium">{prev.data.title}</div>
+							</a>
+						) : <span class="flex-1" />}
+						{next ? (
+							<a href={`/blog/${next.id}/`} class="flex-1 rounded-xl border px-4.5 py-3.5 text-right hover:bg-accent">
+								<div class="text-[13px] text-muted-foreground">Next →</div>
+								<div class="text-[15px] font-medium">{next.data.title}</div>
+							</a>
+						) : <span class="flex-1" />}
+					</nav>
+				)
+			}
+		</article>
+
+		{
+			toc.length > 1 && (
+				<aside class="sticky top-6 hidden w-[220px] shrink-0 pt-16 lg:block">
+					<div class="mb-2.5 text-sm font-semibold">On this page</div>
+					<nav class="flex flex-col gap-2 border-l text-sm">
+						{toc.map((h) => (
+							<a href={`#${h.slug}`} class="pl-[15px] text-muted-foreground hover:text-foreground">
+								{h.text}
+							</a>
+						))}
+					</nav>
+				</aside>
+			)
+		}
+	</div>
+</Base>
