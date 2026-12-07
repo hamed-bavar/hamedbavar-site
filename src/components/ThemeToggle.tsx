@@ -54,9 +54,9 @@ export function ThemeToggle() {
 					value={value}
 					aria-label={label}
 					title={label}
-					className="size-8 rounded-full! text-muted-foreground data-[state=on]:bg-muted data-[state=on]:text-foreground"
+					className="size-7 rounded-full! text-muted-foreground max-[400px]:size-6 sm:size-8 data-[state=on]:bg-muted data-[state=on]:text-foreground"
 				>
-					<Icon className="size-4" />
+					<Icon className="size-4 max-[400px]:size-3.5" />
 				</ToggleGroupItem>
 			))}
 		</ToggleGroup>
