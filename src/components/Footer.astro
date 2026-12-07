@@ -10,6 +10,7 @@ const year = new Date().getFullYear();
 		<span class="flex gap-5">
 			<a class="hover:text-foreground" href="/rss.xml">RSS</a>
 			{AUTHOR.linkedin && <a class="hover:text-foreground" href={AUTHOR.linkedin}>LinkedIn</a>}
+			<a class="hover:text-foreground" href={AUTHOR.github}>GitHub</a>
 			<a class="hover:text-foreground" href={`mailto:${AUTHOR.email}`}>Email</a>
 		</span>
 	</div>

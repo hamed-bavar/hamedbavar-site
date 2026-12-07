@@ -11,6 +11,7 @@ export const AUTHOR = {
 	email: 'hamedbavarnegin@gmail.com',
 	// Leave empty ('') to hide every LinkedIn link.
 	linkedin: 'https://www.linkedin.com/in/hamedbavarnegin/',
+	github: 'https://github.com/hamed-bavar',
 };
 
 // Topics a post can have. Add one here before using it in a post.

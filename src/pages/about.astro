@@ -12,6 +12,26 @@ const technologies = [
 	{ name: 'Frontend', items: ['React', 'TypeScript', 'Next.js', 'Astro'] },
 ];
 const mail = `mailto:${AUTHOR.email}`;
+
+// Merged pull requests in open-source libraries.
+const openSource = [
+	{ repo: 'Vitest', prs: [
+		{ title: 'Don’t cache failed fixture setups', url: 'https://github.com/vitest-dev/vitest/pull/11238' },
+		{ title: 'Report obsolete snapshot keys next to skipped tests', url: 'https://github.com/vitest-dev/vitest/pull/11158' },
+		{ title: 'Keep parse error details in static collection', url: 'https://github.com/vitest-dev/vitest/pull/11151' },
+		{ title: 'Exit 1 when vitest list fails collection', url: 'https://github.com/vitest-dev/vitest/pull/11146' },
+	] },
+	{ repo: 'TanStack Query', prs: [
+		{ title: 'Clear a stale select error when the observer switches queries', url: 'https://github.com/TanStack/query/pull/11161' },
+		{ title: 'Update the Vue Query suspense example to v5', url: 'https://github.com/TanStack/query/pull/11159' },
+	] },
+	{ repo: 'Zod', prs: [
+		{ title: 'Expose stringbool truthy/falsy/case via _zod.bag', url: 'https://github.com/colinhacks/zod/pull/6357' },
+	] },
+	{ repo: 'Redux Toolkit', prs: [
+		{ title: 'Handle circular references in immutableStateInvariantMiddleware', url: 'https://github.com/reduxjs/redux-toolkit/pull/5433' },
+	] },
+];
 ---
 
 <Base title="About" description={`${AUTHOR.name}: ${AUTHOR.role}.`}>
@@ -49,6 +69,27 @@ const mail = `mailto:${AUTHOR.email}`;
 					{AUTHOR.linkedin && <a href={AUTHOR.linkedin} class={buttonVariants()}>Message me on LinkedIn</a>}
 					<a href={mail} class={buttonVariants({ variant: AUTHOR.linkedin ? 'outline' : 'default' })}>Email me</a>
 				</div>
+
+				<h2 class="mt-12 mb-1 text-xl font-semibold tracking-tight">Open source</h2>
+				<p class="mb-5 text-muted-foreground">Merged pull requests in libraries I use every day.</p>
+				<div class="flex flex-col gap-6">
+					{
+						openSource.map((g) => (
+							<div>
+								<div class="mb-2 font-medium">{g.repo}</div>
+								<ul class="flex flex-col gap-1.5">
+									{g.prs.map((pr) => (
+										<li class="flex gap-2 text-[15px] leading-snug text-soft">
+											<span class="text-faint">–</span>
+											<a class="min-w-0 [overflow-wrap:anywhere] underline-offset-4 hover:text-foreground hover:underline" href={pr.url}>{pr.title}</a>
+										</li>
+									))}
+								</ul>
+							</div>
+						))
+					}
+				</div>
+				<a class="mt-5 inline-block text-[15px] text-foreground underline underline-offset-4" href={AUTHOR.github}>All my work on GitHub →</a>
 			</section>
 
 			<aside class="min-w-0 flex-[1_1_280px]">
@@ -71,6 +112,7 @@ const mail = `mailto:${AUTHOR.email}`;
 				<div class="mt-4 flex flex-col gap-2 rounded-xl border px-6 py-4.5 text-[15px]">
 					<div class="font-semibold">Elsewhere</div>
 					{AUTHOR.linkedin && <a class="text-soft underline underline-offset-4" href={AUTHOR.linkedin}>LinkedIn</a>}
+					<a class="text-soft underline underline-offset-4" href={AUTHOR.github}>GitHub</a>
 					<a class="text-soft underline underline-offset-4" href={mail}>{AUTHOR.email}</a>
 				</div>
 			</aside>
