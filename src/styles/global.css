@@ -25,6 +25,8 @@
 	--ring: #a8a29e;
 	--soft: #44403c;
 	--faint: #a8a29e;
+	/* Inline code and highlighted terms in posts */
+	--code: #b45309;
 	--radius: 0.5rem;
 }
 
@@ -49,6 +51,7 @@
 	--ring: #78716c;
 	--soft: #d6d3d1;
 	--faint: #78716c;
+	--code: #f0b46a;
 }
 
 @theme inline {
@@ -102,7 +105,7 @@
 	--tw-prose-headings: var(--foreground);
 	--tw-prose-links: var(--foreground);
 	--tw-prose-bold: var(--foreground);
-	--tw-prose-code: var(--foreground);
+	--tw-prose-code: var(--code);
 	--tw-prose-quotes: var(--soft);
 	--tw-prose-quote-borders: var(--border);
 	--tw-prose-hr: var(--border);
