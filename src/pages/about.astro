@@ -34,7 +34,21 @@ const openSource = [
 ];
 ---
 
-<Base title="About" description={`${AUTHOR.name}: ${AUTHOR.role}.`}>
+<Base
+	title="About"
+	description={`${AUTHOR.name}: ${AUTHOR.role}.`}
+	schema={{
+		'@type': 'ProfilePage',
+		mainEntity: {
+			'@type': 'Person',
+			name: AUTHOR.name,
+			jobTitle: 'Software engineer',
+			image: new URL(AUTHOR.photo, Astro.site).href,
+			url: new URL('/about/', Astro.site).href,
+			sameAs: [AUTHOR.linkedin, AUTHOR.github].filter(Boolean),
+		},
+	}}
+>
 	<div class="mx-auto max-w-[1040px] px-5 pt-14 pb-20 sm:px-8">
 		<div class="flex flex-wrap items-center gap-7">
 			<img src={AUTHOR.photo} alt={AUTHOR.name} width="120" height="120" class="size-[120px] shrink-0 rounded-full object-cover" />

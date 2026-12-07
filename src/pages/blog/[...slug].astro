@@ -5,7 +5,7 @@ import Base from '../../layouts/Base.astro';
 import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
 import { Badge } from '../../components/ui/badge';
 import { buttonVariants } from '../../components/ui/button';
-import { SERIES } from '../../consts';
+import { AUTHOR, SERIES } from '../../consts';
 import { formatDate, getPosts, type Post, readingMinutes, seriesPosts } from '../../lib/posts';
 
 export async function getStaticPaths() {
@@ -29,7 +29,22 @@ const prev = idx > 0 ? inSeries[idx - 1] : undefined;
 const next = idx >= 0 && idx < inSeries.length - 1 ? inSeries[idx + 1] : undefined;
 ---
 
-<Base title={data.title} description={data.description} type="article">
+<Base
+	title={data.title}
+	description={data.description}
+	type="article"
+	publishedTime={data.pubDate}
+	modifiedTime={data.updatedDate}
+	schema={{
+		'@type': 'BlogPosting',
+		headline: data.title,
+		description: data.description,
+		datePublished: data.pubDate.toISOString(),
+		dateModified: (data.updatedDate ?? data.pubDate).toISOString(),
+		url: new URL(Astro.url.pathname, Astro.site).href,
+		author: { '@type': 'Person', name: AUTHOR.name, url: new URL('/about/', Astro.site).href },
+	}}
+>
 	<div class="mx-auto flex max-w-[1040px] items-start gap-14 px-5 pt-10 pb-20 sm:px-8">
 		<article class="min-w-0 max-w-[700px] flex-1">
 			<a href="/" class={buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-3 text-muted-foreground' })}>← All writing</a>
