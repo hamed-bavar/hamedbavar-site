@@ -5,11 +5,18 @@ import { buttonVariants } from '../components/ui/button';
 import { Separator } from '../components/ui/separator';
 import { AUTHOR } from '../consts';
 
-const technologies = [
-	{ name: 'LLM work', items: ['Claude API', 'OpenAI API', 'Tool use', 'Structured output'] },
-	{ name: 'Evals and tracing', items: ['promptfoo', 'Langfuse', 'OpenTelemetry'] },
-	{ name: 'Backend', items: ['Python', 'FastAPI', 'Postgres', 'pgvector'] },
-	{ name: 'Frontend', items: ['React', 'TypeScript', 'Next.js', 'Astro'] },
+const expertise = [
+	{
+		name: 'AI engineering',
+		items: ['Agent architecture', 'RAG', 'Context engineering', 'OpenAI API', 'Anthropic API', 'Gemini API'],
+	},
+	{ name: 'LLM evaluation & observability', items: ['Promptfoo', 'Langfuse', 'OpenTelemetry'] },
+	{
+		name: 'Full-stack development',
+		items: ['TypeScript', 'Node.js', 'Python', 'FastAPI', 'REST APIs', 'React', 'Next.js', 'Astro'],
+	},
+	{ name: 'Databases', items: ['PostgreSQL', 'pgvector', 'DynamoDB'] },
+	{ name: 'Cloud & infrastructure', items: ['AWS Lambda', 'S3', 'EC2', 'ECS', 'ECR', 'Docker'] },
 ];
 const mail = `mailto:${AUTHOR.email}`;
 
@@ -120,11 +127,10 @@ const openSource = [
 
 			<aside class="min-w-0 flex-[1_1_280px]">
 				<div class="rounded-xl border px-6 py-5.5">
-					<div class="font-semibold">Technologies</div>
-					<div class="mb-4 text-sm text-muted-foreground">What I use for this work</div>
+					<h2 class="mb-4 font-semibold">Technical expertise</h2>
 					{
-						technologies.map((g) => (
-							<div class="mb-4">
+						expertise.map((g) => (
+							<div class="mb-4 last:mb-0">
 								<div class="mb-2 text-[13px] font-medium text-muted-foreground">{g.name}</div>
 								<div class="flex flex-wrap gap-1.5">
 									{g.items.map((i) => (
