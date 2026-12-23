@@ -1,9 +1,7 @@
 ---
 import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
-import { CircleCheck } from 'lucide-react';
 import Base from '../../layouts/Base.astro';
-import { Alert, AlertDescription, AlertTitle } from '../../components/ui/alert';
 import { Badge } from '../../components/ui/badge';
 import { buttonVariants } from '../../components/ui/button';
 import { AUTHOR, SERIES } from '../../consts';
@@ -99,14 +97,6 @@ const next = idx >= 0 && idx < inSeries.length - 1 ? inSeries[idx + 1] : undefin
 			<div class="prose max-w-none text-[17px] leading-[1.75]">
 				<Content />
 			</div>
-
-			<Alert className="mt-8">
-				<CircleCheck />
-				<AlertTitle>Result</AlertTitle>
-				<AlertDescription>
-					{data.result.number}, on {data.result.sample}, {data.result.conditions}. {data.result.limit}.
-				</AlertDescription>
-			</Alert>
 
 			{
 				(data.linkedinPost || data.repo) && (

@@ -13,14 +13,13 @@ const blog = defineCollection({
 		pubDate: z.coerce.date(),
 		updatedDate: z.coerce.date().optional(),
 		topic: z.enum(TOPICS),
-		// The defensible result every post ends with. Required: the build fails without it.
 		result: z.object({
-			label: z.string(), // short form for the list, e.g. "41/50 runs passed"
-			number: z.string(), // "41 of 50 runs passed"
-			sample: z.string(), // "50 synthetic support emails"
-			conditions: z.string(), // "same prompt, temperature 0.2"
-			limit: z.string(), // "English only, no attachments"
-		}),
+			label: z.string(),
+			number: z.string(),
+			sample: z.string(),
+			conditions: z.string(),
+			limit: z.string(),
+		}).optional(),
 		series: z.string().optional(),
 		seriesPart: z.number().int().positive().optional(),
 		linkedinPost: z.url().optional(),
