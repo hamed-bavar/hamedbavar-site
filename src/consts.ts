@@ -2,7 +2,7 @@
 
 export const SITE_TITLE = 'Hamed Bavar';
 export const SITE_DESCRIPTION =
-	'Notes from building one support agent in the open. Each post is one change I made, what I measured, and where the number stops being true.';
+	'How much better can I make an AI agent without changing its underlying model? I write about the tools, context and tests I use to find out.';
 
 export const AUTHOR = {
 	name: 'Hamed Bavar',
