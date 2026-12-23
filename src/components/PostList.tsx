@@ -4,6 +4,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export interface PostRow {
 	href: string;
+	cover?: string;
 	title: string;
 	description: string;
 	topic: string;
@@ -29,22 +30,28 @@ export function PostList({ posts, topics }: { posts: PostRow[]; topics: string[]
 					</TabsList>
 				</Tabs>
 			)}
-			<ul className="max-w-[760px] border-t">
+			<ul className="border-t">
 				{shown.map((p) => (
 					<li key={p.href} className="border-b">
-						<a href={p.href} className="group flex flex-col gap-2 py-7">
-							<div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
-								<Badge variant="secondary">{p.topic}</Badge>
-								<span>{p.date}</span>
-								<span>·</span>
-								<span>{p.minutes} min</span>
-							</div>
-							<h2 className="text-[22px] leading-snug font-semibold tracking-tight underline-offset-[5px] group-hover:underline">
-								{p.title}
-							</h2>
-							<p className="max-w-[680px] text-muted-foreground">{p.description}</p>
-							<div className="mt-1">
-								<span className="text-sm font-medium">Read →</span>
+						<a href={p.href} className="group flex flex-col gap-5 py-7 md:flex-row md:items-center md:gap-8">
+							{p.cover && (
+								<img src={p.cover} alt="" width={800} height={420}
+									className="w-full rounded-xl md:w-[34%] md:shrink-0" />
+							)}
+							<div className="flex flex-col gap-2">
+								<div className="flex items-center gap-2.5 text-[13px] text-muted-foreground">
+									<Badge variant="secondary">{p.topic}</Badge>
+									<span>{p.date}</span>
+									<span>·</span>
+									<span>{p.minutes} min</span>
+								</div>
+								<h2 className="text-[22px] leading-snug font-semibold tracking-tight underline-offset-[5px] group-hover:underline">
+									{p.title}
+								</h2>
+								<p className="max-w-[680px] text-muted-foreground">{p.description}</p>
+								<div className="mt-1">
+									<span className="text-sm font-medium">Read →</span>
+								</div>
 							</div>
 						</a>
 					</li>

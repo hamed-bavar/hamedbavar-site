@@ -65,6 +65,11 @@ const next = idx >= 0 && idx < inSeries.length - 1 ? inSeries[idx + 1] : undefin
 			<h1 class="mb-3 text-[40px] leading-[1.15] font-bold tracking-tight">{data.title}</h1>
 			<p class="mb-7 text-[19px] text-muted-foreground">{data.description}</p>
 
+			{socialImage && (
+				<img src={socialImage.src} alt="" width="1200" height="630"
+					class="mb-9 w-full rounded-xl" fetchpriority="high" />
+			)}
+
 			{
 				series && (
 					<div class="mb-9 rounded-xl border px-5 py-4">

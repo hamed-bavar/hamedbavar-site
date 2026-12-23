@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { PostList, type PostRow } from '../components/PostList';
 import SeriesCard from '../components/SeriesCard.astro';
@@ -6,14 +7,17 @@ import { SERIES, SITE_DESCRIPTION } from '../consts';
 import { formatDate, getPosts, readingMinutes, seriesPosts } from '../lib/posts';
 
 const posts = await getPosts();
-const rows: PostRow[] = posts.map((p) => ({
+const rows: PostRow[] = await Promise.all(posts.map(async (p) => ({
+	cover: p.data.socialImage
+		? (await getImage({ src: p.data.socialImage, width: 800, height: 420, format: 'webp', quality: 85 })).src
+		: undefined,
 	href: `/blog/${p.id}/`,
 	title: p.data.title,
 	description: p.data.description,
 	topic: p.data.topic,
 	date: formatDate(p.data.pubDate),
 	minutes: readingMinutes(p.body),
-}));
+})));
 const topics = [...new Set(posts.map((p) => p.data.topic))];
 
 // Show the series card once the series has a post
