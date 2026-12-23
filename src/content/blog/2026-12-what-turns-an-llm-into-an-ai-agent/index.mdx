@@ -53,11 +53,17 @@ To see what the harness adds, I built a small one in Python with Gemini for this
 
 ## 1. A stateless API call
 
-In `agent.py`, `main()` puts the bug report into `history`, and `ask_model()` sends that list to Gemini.
+Suppose Gemini asks for the error message. If I send only the traceback on the next API call, how will it remember I asked it to fix the app?
+
+An LLM API call like `generate_content()` is *stateless*. Each request is independent, and the model keeps no memory of earlier calls.
+
+To carry context across requests, we keep a *conversation history* in a list called `history`. It starts with the bug report. As the agent works, we append Gemini's replies and the results of any tools it requested, then send that updated list with every new request so Gemini can decide what to do next based on what has already happened.
+
+In `agent.py`, `main()` creates `history` with the task and `ask_model()` sends it to Gemini.
 
 <CodeSnippets step={2} />
 
-`generate_content()` keeps no memory between calls, and right now `history` holds only that one sentence. Gemini can guess what to check, but it can't see the files or run the app to find out what broke.
+So far, `history` holds only that one sentence. Gemini can guess what to check, but it can't see the files or run the app to find out what broke.
 
 <details id="setup">
 <summary>Run the complete project locally</summary>
@@ -76,16 +82,16 @@ I could paste all three files into the prompt. But on a larger project, I'd have
 
 Suppose Gemini replies, "Can you show me what's in `main.py`?" I'd open the file, copy its contents and paste them into the chat. I already have a Python function that can do that work. How do I let Gemini ask for it?
 
-That's what a *tool* is in this example. It's a Python function I make available to the model. A *tool call* is the request to run it. For instance, Gemini can send back the function name `read_file` and the path `main.py`. My code opens the file and sends its contents back to Gemini.
+A *tool* is a function an LLM can request to perform a specific action. We give the model a list of available tools, each with a name, a description of what it does, and the parameters it accepts. Based on the task at hand and those descriptions, the model decides which tool to use and what arguments to pass. That request is a *tool call*. Our application runs the requested function and sends the result back to the model.
 
-Reading a file only helps once Gemini knows which file to ask for. It also needs a way to explore the project, reproduce the crash and make a fix. I gave it four tools.
+For our coding agent, I defined four tools so Gemini can explore the project, reproduce the crash, and fix the bug:
 
 - `list_files()` returns every file path in the project.
 - `read_file(path)` returns the contents of one file.
 - `run_application()` runs `python main.py` and returns its exit code, stdout, and stderr.
 - `edit_file(path, old, new)` replaces one exact string in a file, refusing the edit unless `old` appears exactly once.
 
-With each API request, Python tells Gemini what each tool does and which arguments it accepts. That description is called a *function declaration*. Inside `tool_declarations()`, the [`decl()`](#schema-source) helper builds one `FunctionDeclaration` per tool.
+The name, description, and parameters together form a *function declaration*. Inside `tool_declarations()`, the [`decl()`](#schema-source) helper builds one `FunctionDeclaration` per tool, and Python attaches those declarations to every API request.
 
 <CodeSnippets step={3} />
 
@@ -97,13 +103,15 @@ Here I pass only the descriptions, so the SDK has no Python functions to run. Th
 
 ## 3. Who runs the tool?
 
-In the recorded run, Gemini started by asking for `list_files()`. Python scanned the folder and got three file paths, but Gemini still hadn't seen them.
+When Gemini decides to use a tool, it returns a structured request with the function name and its arguments, such as `{"name": "read_file", "args": {"path": "main.py"}}`. Our Python application has to match that name to an actual Python function, run it with those arguments, and return the result to Gemini. In our code, `execute_tool()` handles that mapping.
 
-To pass them back, Python appends both Gemini's request and the tool result to `history`, then makes another API call.
+Before reading a file, Gemini needs to know which files exist. In the recorded run, it started by requesting `list_files()`. Python scanned the folder and got three file paths, but Gemini still hadn't seen them.
+
+This is where `history` comes in. Python appends both Gemini's request and the tool result to `history`, then makes another API call.
 
 <ToolSequenceDiagram />
 
-On that second call, Gemini asked for `run_application()`. `execute_tool()` maps the tool name to the local Python function and runs `python main.py` inside the project folder.
+With the file list in hand, Gemini asked for `run_application()`. This time `execute_tool()` ran `python main.py` inside the project folder.
 
 <CodeSnippets step={4} />
 
@@ -118,9 +126,13 @@ The repository version works on a temporary copy of the sample app. Python check
 
 ## 4. When does the loop stop?
 
-Hardcoding a fixed sequence like "list files, then run the app" breaks as soon as the next step depends on what the error says.
+When debugging an app, you rarely know every step in advance. You might run the app first, inspect the error, and then decide which file to check based on what failed.
 
-Instead, `run_agent()` repeats the same loop: call Gemini, run whatever tools it asks for, append the results to `history`, and call Gemini again. The loop ends when Gemini replies with plain text and no tool calls. If the model gets stuck repeating a mistake, `max_steps` cuts the run off after 10 turns, where each turn can include multiple tool calls.
+An agent works the same way. It picks an action, observes the result, and uses that output to decide what to do next. Repeating that cycle is the *agent loop*.
+
+In `run_agent()`, each response from Gemini counts as one *turn*. Within a single turn, Gemini can request one or more tools, or reply with plain text. When a turn includes tool calls, Python runs them, appends the results to `history`, and calls Gemini again. When a reply contains no tool calls, the loop stops and returns Gemini's answer.
+
+What if the model keeps requesting tools without making progress? To stop the agent from running indefinitely, we cap the number of turns with `max_steps`, set to 10 here. If Gemini is still asking for tools on the tenth turn, Python runs those calls and then exits with an error.
 
 With the loop in place, `main()` points the agent at `startup-app` and prints the final reply. The full version in the repo copies that folder into a temporary directory before each run so you can test the same bug repeatedly.
 
@@ -137,9 +149,9 @@ Here is what happened when I ran it on the broken app with only that one-sentenc
 
 ## How the agent found the bug
 
-On turn 1, `list_files()` returned `config/settings.json`. On turn 2, `run_application()` crashed looking for `settings.json`.
+On turn 1, `list_files()` returned `config/settings.json`. On turn 2, `run_application()` reported that the app crashed looking for `settings.json`.
 
-Next, Gemini asked to read both `main.py` and `config/settings.json` in the same turn. `main.py` was loading `Path("settings.json")` from the project root instead of `config/settings.json`. Gemini requested a one-line edit and ran the app again.
+Next, Gemini asked to read both `main.py` and `config/settings.json` in the same turn. `main.py` was loading `Path("settings.json")` from the project root instead of `config/settings.json`. Gemini asked Python to change that one line, then asked it to run the app again.
 
 This time `main.py` exited with code 0 and printed `Ready: inbox`. Python sent that output back, and Gemini wrapped up with a short summary.
 
@@ -188,9 +200,9 @@ In an [earlier run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/0
 
 ## What the harness controls
 
-Gemini decided which tool to request next. My Python code controlled everything around that decision: which tools existed, what feedback came back, and when the loop had to stop.
+Throughout this walkthrough, we wrote the software that manages conversation history, executes tools, handles errors, and controls when the loop stops. Together, those pieces form the *agent harness*.
 
-That nine-turn run made me wonder how much of the trouble was my own error message. What if Python had returned `list_files() takes no arguments. Call it with {}.` instead?
+Because we control the harness, we can change how the agent behaves while keeping the underlying model the same. That nine-turn run made me wonder how much of the trouble was my own error message. What if Python had returned `list_files() takes no arguments. Call it with {}.` instead?
 
 <HarnessDiagram />
 
