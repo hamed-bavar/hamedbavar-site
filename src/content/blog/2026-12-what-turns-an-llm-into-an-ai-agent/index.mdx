@@ -45,7 +45,7 @@ Gemini didn't get the file tree or the error. It only got that one sentence. How
 
 In a normal chat, you do the manual work between replies. You run a command, paste the error back in, and wait for the model to suggest the next step.
 
-A coding agent takes you out of that loop. In [Claude Code](https://code.claude.com/docs/en/how-claude-code-works), Claude is just the language model. It can ask to read a file or run a command, and Claude Code checks permissions, carries out the approved action, and sends the result back to Claude so it can decide what to do next.
+A coding agent takes you out of that loop, whether it's [Claude Code](https://code.claude.com/docs/en/how-claude-code-works), Codex, or Antigravity. In Claude Code, Claude is just the language model. It can ask to read a file or run a command, and Claude Code checks permissions, carries out the approved action, and sends the result back to Claude so it can decide what to do next.
 
 That surrounding code is the *agent harness*. Put a model and a harness together, and you get a coding agent.
 
@@ -97,9 +97,7 @@ The name, description, and parameters together form a *function declaration*. In
 
 For `read_file`, Gemini has to supply a path. For `run_application`, Python already knows the project folder and the command to run, so Gemini can send `{"name": "run_application", "args": {}}`.
 
-If you pass Python functions directly to the [Gemini SDK](https://googleapis.github.io/python-genai/#automatic-python-function-support), it can run them and send the results back to Gemini for you. That's what *automatic function calling* means.
-
-Here I pass only the descriptions, so the SDK has no Python functions to run. The explicit `disable=True` is optional in this setup. Gemini can still request a tool. My code handles what happens next.
+The [Gemini SDK](https://googleapis.github.io/python-genai/#automatic-python-function-support) can also run tools for you automatically if you pass real Python functions into `tools`. Here we pass only `FunctionDeclaration` schemas and set `automatic_function_calling(..., disable=True)` so the SDK returns Gemini's tool request to our code instead of running anything behind the scenes.
 
 ## 3. Who runs the tool?
 

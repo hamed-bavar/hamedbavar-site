@@ -1,92 +1,148 @@
 <figure class="diagram tool-sequence">
-	<h3>One tool call, two API requests</h3>
-	<svg class="wide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 482" role="img" aria-labelledby="agent-call-wide-title agent-call-wide-desc">
-		<title id="agent-call-wide-title">How Python sends a file list to Gemini</title>
-		<desc id="agent-call-wide-desc">Python sends the task to Gemini, receives a request to list files, scans the project, and sends the three paths back to Gemini, which then requests an app run.</desc>
-		<line x1="76" x2="76" y1="48" y2="436" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
+	<h3>How the tool-calling loop works</h3>
+	<svg class="wide" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 586" role="img" aria-labelledby="agent-call-wide-title agent-call-wide-desc">
+		<title id="agent-call-wide-title">How Python runs tools and loops with Gemini</title>
+		<desc id="agent-call-wide-desc">Python sends the task and tool schemas to Gemini. While Gemini requests a tool such as list_files, Python runs it locally on project files and sends the updated history back to Gemini for the next decision, repeating until Gemini returns a final text reply.</desc>
+		<!-- Lifelines -->
+		<line x1="76" x2="76" y1="48" y2="540" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
 		<rect x="6" y="4" width="140" height="44" rx="5" fill="var(--foreground)" stroke="var(--foreground)" />
 		<text x="76" y="32" font-weight="650" font-size="17" fill="var(--background)" text-anchor="middle">Python</text>
-		<line x1="380" x2="380" y1="48" y2="436" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
+
+		<line x1="380" x2="380" y1="48" y2="540" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
 		<rect x="310" y="4" width="140" height="44" rx="5" fill="var(--card)" stroke="var(--border)" />
 		<text x="380" y="32" font-weight="650" font-size="17" fill="var(--foreground)" text-anchor="middle">Gemini</text>
-		<line x1="596" x2="596" y1="48" y2="436" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
+
+		<line x1="596" x2="596" y1="48" y2="540" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
 		<rect x="526" y="4" width="140" height="44" rx="5" fill="var(--card)" stroke="var(--border)" />
 		<text x="596" y="32" font-weight="650" font-size="17" fill="var(--foreground)" text-anchor="middle">Project files</text>
-		<rect x="72" y="76" width="8" height="352" rx="1" fill="var(--muted)" stroke="var(--faint)" />
+
+		<!-- Loop frame -->
+		<rect x="12" y="188" width="648" height="288" rx="9" fill="var(--card)" fill-opacity="0.45" stroke="var(--faint)" stroke-width="1.4" stroke-dasharray="6 4" />
+		<rect x="12" y="188" width="54" height="26" rx="6" fill="var(--foreground)" />
+		<text x="39" y="206" font-weight="700" font-size="12" letter-spacing="0.06em" fill="var(--background)" text-anchor="middle">LOOP</text>
+		<text x="92" y="206" font-weight="600" font-size="13.5" fill="var(--muted-foreground)" text-anchor="start">Repeat while Gemini requests a tool (up to max_steps)</text>
+
+		<!-- Activation bars -->
+		<rect x="72" y="76" width="8" height="456" rx="1" fill="var(--muted)" stroke="var(--faint)" />
 		<rect x="376" y="104" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
-		<rect x="592" y="232" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
-		<rect x="376" y="360" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
-		<line x1="80" x2="367" y1="104" y2="104" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="none" />
+		<rect x="592" y="268" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
+		<rect x="376" y="396" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
+		<rect x="376" y="492" width="8" height="36" rx="1" fill="var(--muted)" stroke="var(--faint)" />
+
+		<!-- Initial request & first tool call -->
+		<line x1="80" x2="367" y1="104" y2="104" stroke="var(--soft)" stroke-width="1.8" />
 		<path d="M376 104l-10 -5v10Z" fill="var(--soft)" />
-		<text x="228" y="87" font-weight="550" font-size="16" fill="var(--foreground)" text-anchor="middle">Send the task and available tools</text>
+		<text x="228" y="87" font-weight="550" font-size="16" fill="var(--foreground)" text-anchor="middle">Send the task and tool schemas</text>
+
 		<line x1="376" x2="89" y1="164" y2="164" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
 		<path d="M80 164l10 -5v10Z" fill="var(--soft)" />
 		<text x="228" y="147" font-weight="550" font-size="16" fill="var(--foreground)" text-anchor="middle">Request list_files()</text>
-		<line x1="80" x2="583" y1="232" y2="232" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="none" />
-		<path d="M592 232l-10 -5v10Z" fill="var(--soft)" />
-		<rect x="228" y="194" width="216" height="30" rx="5" fill="var(--background)" stroke="none" />
-		<text x="336" y="215" font-weight="550" font-size="16" fill="var(--foreground)" text-anchor="middle">Scan the project folder</text>
-		<line x1="592" x2="89" y1="292" y2="292" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
-		<path d="M80 292l10 -5v10Z" fill="var(--soft)" />
-		<rect x="228" y="254" width="216" height="30" rx="5" fill="var(--background)" stroke="none" />
-		<text x="336" y="275" font-weight="550" font-size="16" fill="var(--foreground)" text-anchor="middle">Return three file paths</text>
-		<line x1="80" x2="367" y1="360" y2="360" stroke="var(--code)" stroke-width="2.4" stroke-dasharray="none" />
-		<path d="M376 360l-10 -5v10Z" fill="var(--code)" />
-		<rect x="112" y="323" width="232" height="28" rx="5" fill="var(--tint)" stroke="none" />
-		<text x="228" y="343" font-weight="670" font-size="16" fill="var(--code)" text-anchor="middle">Send the file list to Gemini</text>
-		<line x1="376" x2="89" y1="420" y2="420" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
-		<path d="M80 420l10 -5v10Z" fill="var(--soft)" />
-		<text x="228" y="403" font-weight="550" font-size="16" fill="var(--foreground)" text-anchor="middle">Request run_application()</text>
-		<line x1="207" x2="236" y1="458" y2="458" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="none" />
-		<path d="M245 458l-10 -5v10Z" fill="var(--soft)" />
-		<text x="291" y="463" font-weight="500" font-size="14" fill="var(--soft)" text-anchor="middle">Request</text>
-		<line x1="346" x2="375" y1="458" y2="458" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
-		<path d="M384 458l-10 -5v10Z" fill="var(--soft)" />
-		<text x="430" y="463" font-weight="500" font-size="14" fill="var(--soft)" text-anchor="middle">Response</text>
+
+		<!-- Inside loop: execute locally -->
+		<line x1="80" x2="583" y1="268" y2="268" stroke="var(--soft)" stroke-width="1.8" />
+		<path d="M592 268l-10 -5v10Z" fill="var(--soft)" />
+		<rect x="218" y="230" width="236" height="30" rx="5" fill="var(--background)" />
+		<text x="336" y="251" font-weight="550" font-size="16" fill="var(--foreground)" text-anchor="middle">Run tool locally (scan folder)</text>
+
+		<line x1="592" x2="89" y1="328" y2="328" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
+		<path d="M80 328l10 -5v10Z" fill="var(--soft)" />
+		<rect x="218" y="290" width="236" height="30" rx="5" fill="var(--background)" />
+		<text x="336" y="311" font-weight="550" font-size="16" fill="var(--foreground)" text-anchor="middle">Return result (three file paths)</text>
+
+		<!-- Inside loop: send updated history & get next request -->
+		<line x1="80" x2="367" y1="396" y2="396" stroke="var(--code)" stroke-width="2.4" />
+		<path d="M376 396l-10 -5v10Z" fill="var(--code)" />
+		<rect x="98" y="359" width="260" height="28" rx="5" fill="var(--tint)" />
+		<text x="228" y="379" font-weight="670" font-size="15.5" fill="var(--code)" text-anchor="middle">Send updated history to Gemini</text>
+
+		<line x1="376" x2="89" y1="456" y2="456" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
+		<path d="M80 456l10 -5v10Z" fill="var(--soft)" />
+		<text x="228" y="439" font-weight="550" font-size="14.5" fill="var(--foreground)" text-anchor="middle">Request next tool (run_application)</text>
+
+		<!-- Loop exit -->
+		<line x1="376" x2="89" y1="528" y2="528" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
+		<path d="M80 528l10 -5v10Z" fill="var(--soft)" />
+		<text x="228" y="511" font-weight="550" font-size="15.5" fill="var(--foreground)" text-anchor="middle">Final text reply (no tool call → stop)</text>
+
+		<!-- Legend -->
+		<line x1="207" x2="236" y1="564" y2="564" stroke="var(--soft)" stroke-width="1.8" />
+		<path d="M245 564l-10 -5v10Z" fill="var(--soft)" />
+		<text x="291" y="569" font-weight="500" font-size="14" fill="var(--soft)" text-anchor="middle">Request</text>
+		<line x1="346" x2="375" y1="564" y2="564" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
+		<path d="M384 564l-10 -5v10Z" fill="var(--soft)" />
+		<text x="430" y="569" font-weight="500" font-size="14" fill="var(--soft)" text-anchor="middle">Response</text>
 	</svg>
-	<svg class="compact" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 478" role="img" aria-labelledby="agent-call-phone-title agent-call-phone-desc">
-		<title id="agent-call-phone-title">How Python sends a file list to Gemini</title>
-		<desc id="agent-call-phone-desc">Python sends the task to Gemini, receives a request to list files, scans the project, and sends the three paths back to Gemini, which then requests an app run.</desc>
-		<line x1="44" x2="44" y1="48" y2="436" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
+
+	<svg class="compact" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 336 584" role="img" aria-labelledby="agent-call-phone-title agent-call-phone-desc">
+		<title id="agent-call-phone-title">How Python runs tools and loops with Gemini</title>
+		<desc id="agent-call-phone-desc">Python sends the task and tool schemas to Gemini. While Gemini requests a tool, Python runs it locally and sends the updated history back to Gemini, repeating until Gemini returns a final text reply.</desc>
+		<!-- Lifelines -->
+		<line x1="44" x2="44" y1="48" y2="538" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
 		<rect x="2" y="4" width="84" height="44" rx="5" fill="var(--foreground)" stroke="var(--foreground)" />
 		<text x="44" y="32" font-weight="650" font-size="16" fill="var(--background)" text-anchor="middle">Python</text>
-		<line x1="192" x2="192" y1="48" y2="436" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
+
+		<line x1="192" x2="192" y1="48" y2="538" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
 		<rect x="148" y="4" width="88" height="44" rx="5" fill="var(--card)" stroke="var(--border)" />
 		<text x="192" y="32" font-weight="650" font-size="16" fill="var(--foreground)" text-anchor="middle">Gemini</text>
-		<line x1="296" x2="296" y1="48" y2="436" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
+
+		<line x1="296" x2="296" y1="48" y2="538" stroke="var(--faint)" stroke-width="1.25" stroke-dasharray="4 5" />
 		<rect x="258" y="4" width="76" height="44" rx="5" fill="var(--card)" stroke="var(--border)" />
 		<text x="296" y="32" font-weight="650" font-size="16" fill="var(--foreground)" text-anchor="middle">Files</text>
-		<rect x="40" y="76" width="8" height="352" rx="1" fill="var(--muted)" stroke="var(--faint)" />
+
+		<!-- Loop frame -->
+		<rect x="6" y="186" width="324" height="288" rx="8" fill="var(--card)" fill-opacity="0.45" stroke="var(--faint)" stroke-width="1.35" stroke-dasharray="6 4" />
+		<rect x="56" y="191" width="48" height="22" rx="5" fill="var(--foreground)" />
+		<text x="80" y="206" font-weight="700" font-size="11" letter-spacing="0.06em" fill="var(--background)" text-anchor="middle">LOOP</text>
+		<text x="112" y="206" font-weight="600" font-size="12" fill="var(--muted-foreground)" text-anchor="start">Repeat while tool requested</text>
+
+		<!-- Activation bars -->
+		<rect x="40" y="76" width="8" height="454" rx="1" fill="var(--muted)" stroke="var(--faint)" />
 		<rect x="188" y="104" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
-		<rect x="292" y="232" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
-		<rect x="188" y="360" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
-		<line x1="48" x2="179" y1="104" y2="104" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="none" />
+		<rect x="292" y="266" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
+		<rect x="188" y="394" width="8" height="60" rx="1" fill="var(--muted)" stroke="var(--faint)" />
+		<rect x="188" y="490" width="8" height="36" rx="1" fill="var(--muted)" stroke="var(--faint)" />
+
+		<!-- Initial request & first tool call -->
+		<line x1="48" x2="179" y1="104" y2="104" stroke="var(--soft)" stroke-width="1.8" />
 		<path d="M188 104l-10 -5v10Z" fill="var(--soft)" />
 		<text x="118" y="87" font-weight="550" font-size="14" fill="var(--foreground)" text-anchor="middle">Send task + tools</text>
+
 		<line x1="188" x2="57" y1="164" y2="164" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
 		<path d="M48 164l10 -5v10Z" fill="var(--soft)" />
-		<text x="118" y="147" font-weight="550" font-size="14" fill="var(--foreground)" text-anchor="middle">Ask for a file list</text>
-		<line x1="48" x2="283" y1="232" y2="232" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="none" />
-		<path d="M292 232l-10 -5v10Z" fill="var(--soft)" />
-		<rect x="62" y="194" width="216" height="30" rx="5" fill="var(--background)" stroke="none" />
-		<text x="170" y="215" font-weight="550" font-size="14" fill="var(--foreground)" text-anchor="middle">Scan the project folder</text>
-		<line x1="292" x2="57" y1="292" y2="292" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
-		<path d="M48 292l10 -5v10Z" fill="var(--soft)" />
-		<rect x="62" y="254" width="216" height="30" rx="5" fill="var(--background)" stroke="none" />
-		<text x="170" y="275" font-weight="550" font-size="14" fill="var(--foreground)" text-anchor="middle">Return three file paths</text>
-		<line x1="48" x2="179" y1="360" y2="360" stroke="var(--code)" stroke-width="2.4" stroke-dasharray="none" />
-		<path d="M188 360l-10 -5v10Z" fill="var(--code)" />
-		<rect x="55" y="323" width="126" height="28" rx="5" fill="var(--tint)" stroke="none" />
-		<text x="118" y="343" font-weight="670" font-size="14" fill="var(--code)" text-anchor="middle">Send file paths</text>
-		<line x1="188" x2="57" y1="420" y2="420" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
-		<path d="M48 420l10 -5v10Z" fill="var(--soft)" />
-		<text x="118" y="403" font-weight="550" font-size="13.5" fill="var(--foreground)" text-anchor="middle">Ask to run the app</text>
-		<line x1="39" x2="68" y1="458" y2="458" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="none" />
-		<path d="M77 458l-10 -5v10Z" fill="var(--soft)" />
-		<text x="123" y="463" font-weight="500" font-size="13" fill="var(--soft)" text-anchor="middle">Request</text>
-		<line x1="178" x2="207" y1="458" y2="458" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
-		<path d="M216 458l-10 -5v10Z" fill="var(--soft)" />
-		<text x="262" y="463" font-weight="500" font-size="13" fill="var(--soft)" text-anchor="middle">Response</text>
+		<text x="118" y="147" font-weight="550" font-size="14" fill="var(--foreground)" text-anchor="middle">Ask for list_files()</text>
+
+		<!-- Inside loop -->
+		<line x1="48" x2="283" y1="266" y2="266" stroke="var(--soft)" stroke-width="1.8" />
+		<path d="M292 266l-10 -5v10Z" fill="var(--soft)" />
+		<rect x="64" y="228" width="212" height="28" rx="5" fill="var(--background)" />
+		<text x="170" y="248" font-weight="550" font-size="13.5" fill="var(--foreground)" text-anchor="middle">Run tool (scan folder)</text>
+
+		<line x1="292" x2="57" y1="326" y2="326" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
+		<path d="M48 326l10 -5v10Z" fill="var(--soft)" />
+		<rect x="64" y="288" width="212" height="28" rx="5" fill="var(--background)" />
+		<text x="170" y="308" font-weight="550" font-size="13.5" fill="var(--foreground)" text-anchor="middle">Return three file paths</text>
+
+		<line x1="48" x2="179" y1="394" y2="394" stroke="var(--code)" stroke-width="2.4" />
+		<path d="M188 394l-10 -5v10Z" fill="var(--code)" />
+		<rect x="52" y="357" width="132" height="28" rx="5" fill="var(--tint)" />
+		<text x="118" y="377" font-weight="670" font-size="13.5" fill="var(--code)" text-anchor="middle">Send new history</text>
+
+		<line x1="188" x2="57" y1="454" y2="454" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
+		<path d="M48 454l10 -5v10Z" fill="var(--soft)" />
+		<text x="118" y="437" font-weight="550" font-size="13.5" fill="var(--foreground)" text-anchor="middle">Ask for next tool</text>
+
+		<!-- Exit -->
+		<line x1="188" x2="57" y1="526" y2="526" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
+		<path d="M48 526l10 -5v10Z" fill="var(--soft)" />
+		<text x="118" y="509" font-weight="550" font-size="13" fill="var(--foreground)" text-anchor="middle">Final reply → stop</text>
+
+		<!-- Legend -->
+		<line x1="39" x2="68" y1="562" y2="562" stroke="var(--soft)" stroke-width="1.8" />
+		<path d="M77 562l-10 -5v10Z" fill="var(--soft)" />
+		<text x="123" y="567" font-weight="500" font-size="13" fill="var(--soft)" text-anchor="middle">Request</text>
+		<line x1="178" x2="207" y1="562" y2="562" stroke="var(--soft)" stroke-width="1.8" stroke-dasharray="6 4" />
+		<path d="M216 562l-10 -5v10Z" fill="var(--soft)" />
+		<text x="262" y="567" font-weight="500" font-size="13" fill="var(--soft)" text-anchor="middle">Response</text>
 	</svg>
-	<figcaption>Python runs <code>list_files()</code> locally. Gemini gets the paths in the second API request.</figcaption>
+	<figcaption>Python runs each requested tool locally, appends the result to <code>history</code>, and repeats until Gemini replies without a tool call.</figcaption>
 </figure>
