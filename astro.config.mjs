@@ -6,8 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-	// Change to the real domain once it is connected in Vercel.
-	site: 'https://hamedbavar-site.vercel.app',
+	site: 'https://www.hamed-bavar.dev',
 	integrations: [mdx(), sitemap(), react()],
 	redirects: { '/blog': '/' },
 	markdown: {

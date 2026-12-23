@@ -1,0 +1,206 @@
+---
+title: "What turns an LLM into an AI agent?"
+description: "A minimal coding agent in Python with the Gemini SDK, traced from a startup crash to a working app."
+pubDate: 2026-12-23
+topic: Agents
+result:
+  label: "6-turn repair · 4 tools"
+  number: "Fixed in 6 turns"
+  sample: "a 3-file Python startup app"
+  conditions: "using 4 tools, the Gemini SDK with automatic function calling off and a 10-turn limit"
+  limit: "Single-file bug only; a second run took 9 turns after two rejected tool calls, and the minimal loop leaves final verification to the model"
+repo: "https://github.com/hamed-bavar/agent-harness-lab/tree/main/01-basic-agent"
+draft: false
+---
+
+import CodeSnippets from './CodeSnippets.astro';
+import ToolSequenceDiagram from './ToolSequenceDiagram.astro';
+import HarnessDiagram from './HarnessDiagram.astro';
+
+I passed one sentence to a small coding agent:
+
+> This application won't start. Find out why and fix it.
+
+The target repo has three files, and `python main.py` crashes immediately:
+
+<div class="log">
+  <div class="tree">{`startup-app/
+├── main.py
+├── README.md
+└── config/
+    └── settings.json   `}<span class="dim">{`{"service": "inbox"}`}</span></div>
+  <hr />
+  <p class="dim"><code>$ python main.py</code></p>
+  <p class="minus">{`FileNotFoundError: [Errno 2] No such file or directory: 'settings.json'`}</p>
+</div>
+
+<CodeSnippets step={1} />
+
+The file tree gives away the bug. `main.py` reads `settings.json` from the working directory, while the file lives at `config/settings.json`.
+
+Gemini got the same one-sentence bug report you just read. I left out the file tree and the traceback. How could it find the mistake without either clue?
+
+## Who runs the commands?
+
+In a chat without access to your project, you do the work between replies. You run a command, paste the error into the chat and wait for the model to suggest what to try next.
+
+A coding agent automates that exchange. Take [Claude Code](https://code.claude.com/docs/en/how-claude-code-works). Claude is the language model. It can ask to read a file or run a command. Claude Code provides those tools, checks permissions and sends the results back to Claude so it can decide what to do next.
+
+The software that manages this loop is called an *agent harness*. The model and the harness work together as a coding agent.
+
+For the startup bug, I used Gemini as the model and wrote a small harness in Python. To see what the harness adds, I started with just the API call.
+
+## 1. A stateless API call
+
+In `agent.py`, `main()` puts the bug report in the conversation history and `ask_model()` sends it to Gemini.
+
+<CodeSnippets step={2} />
+
+Each call to `generate_content()` stands on its own. So far the entire history is one sentence. Gemini can suggest what to check, but it has no way to tell which file caused this crash.
+
+<details id="setup">
+<summary>Run the complete project locally</summary>
+
+Clone [the repository on GitHub](https://github.com/hamed-bavar/agent-harness-lab/tree/main/01-basic-agent) and move into `01-basic-agent/` (Python 3.12+ and `uv`). Run `uv run --frozen python -m unittest -v` to run all four offline tests without an API key.
+
+The snippets build on each other. The repository includes the complete [`agent.py`](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/agent.py) and the sample project in [`fixtures/startup/`](https://github.com/hamed-bavar/agent-harness-lab/tree/main/01-basic-agent/fixtures/startup).
+
+For live runs, use an isolated environment. The agent can run code it just edited with your Python process's permissions. Create an `env/` folder, copy [`.env.example`](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/.env.example) to `env/.env`, add your Gemini key and model, and run `uv run --frozen python agent.py`.
+
+</details>
+
+## 2. Which actions can Gemini request?
+
+I could paste all three files into the prompt. But on a larger project, finding the right files is part of the debugging work I'd like the agent to do.
+
+So I gave Gemini a way to ask for what it needs. Each action it can request is a *tool*. In this project, each tool is a Python function.
+
+To investigate the crash, Gemini can ask `list_files()` for the project layout and `read_file(path)` for the contents of a file. It can also ask `run_application()` to start the app and return whatever it prints, including errors.
+
+That leaves the fix. With `edit_file(path, old, new)`, Gemini can specify which text to replace and what should take its place. Python only makes the edit if the original text appears exactly once.
+
+How does Gemini know which tools it can use? Python sends a description of each function with the API request. I wrote a helper called [`decl()`](#schema-source) inside `tool_declarations()` to build those descriptions.
+
+For example, `decl()` tells Gemini that `read_file` needs a path. It turns the function name, description and required arguments into a `FunctionDeclaration` that the Gemini SDK can send.
+
+<CodeSnippets step={3} />
+
+For example, the declaration for `run_application` already specifies the command. Gemini can request it with `{"name": "run_application", "args": {}}`. The empty arguments are intentional. Python already knows which project to use and how to start it.
+
+I turned off automatic function calling in the SDK so we can follow what happens between that request and the next API call.
+
+## 3. Who runs the tool?
+
+In the recorded run, Gemini first asked for the file list. Python scanned the project and found three files. At that point, only the Python process had the filenames.
+
+To get them back to Gemini, Python saves the model's request and the result together in the conversation history. The next API call includes both.
+
+<ToolSequenceDiagram />
+
+That second reply is where `run_application` comes in. The model supplies the function name. `execute_tool()` looks it up and calls `run_application(root)`, which starts `python main.py` in the project directory.
+
+<CodeSnippets step={4} />
+
+If a tool fails, Python sends the error back in the same place it would send a successful result. That gives Gemini a chance to correct a bad request. When Gemini asks for two files at once, `run_tools()` handles them one at a time and sends both results back together.
+
+<details>
+<summary>What can the tools access?</summary>
+
+The repository version works on a temporary copy of the sample app. Python checks file paths and gives each app run five seconds. The app still runs with the permissions of your Python process, so use a trusted sample. A temporary directory alone does not isolate code execution.
+
+</details>
+
+## 4. When does the loop stop?
+
+We could write a script that lists the files and then runs the app. But what should it do after that? The next useful step depends on the error.
+
+So Python repeats the same exchange. Each time Gemini requests a tool, Python runs it and adds the result to the next request. When Gemini replies without asking for another tool, the loop returns its answer.
+
+There's one other way out. If Gemini keeps making the same mistake, `max_steps` stops the run after ten model turns. A turn can include several tool calls.
+
+Now `main()` just points the agent at `startup-app` and prints its answer. The full script in the repository makes a fresh copy of that folder for each run so you can try the same bug again.
+
+<CodeSnippets step={5} />
+
+<details>
+<summary>Why save the entire model reply?</summary>
+
+Keeping the original turn preserves the IDs that connect tool calls to their results. It also keeps any [thought signatures](https://ai.google.dev/gemini-api/docs/thought-signatures) Gemini includes to carry information between requests.
+
+</details>
+
+I ran the agent on a fresh copy of the broken app with the same one-sentence bug report.
+
+## How the agent found the bug
+
+The first two results seemed to contradict each other. The file list included `config/settings.json`. But when Gemini asked Python to start the app, the error said `settings.json` was missing.
+
+Gemini asked Python to read `main.py` and the settings file. A line in `main.py` explained the mismatch. The app was looking in the project root, one folder above the file. Gemini asked Python to update the path and run the app again.
+
+This time the app printed `Ready: inbox`. Python sent that output back to Gemini, which summarized the fix and stopped.
+
+<details>
+<summary>See the six turns and the one-line fix</summary>
+
+This [recorded run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/repair.json) used `gemini-3.5-flash-lite`. I recorded these six turns with an earlier version of the agent that also ran a separate check after the loop ended. In the code above, Gemini decides whether to run the app again, so a final reply alone doesn't tell you the fix worked.
+
+<ol class="trace">
+  <li>Gemini requested <code>list_files()</code>. Python returned three paths.</li>
+  <li>Gemini requested <code>run_application()</code>. The app exited with code 1 and reported <code>FileNotFoundError: 'settings.json'</code>.</li>
+  <li>Gemini requested two reads in the same turn. Python read <code>main.py</code> and then <code>config/settings.json</code>.</li>
+  <li>Python applied the change Gemini requested through <code>edit_file()</code>.</li>
+  <li>Gemini requested <code>run_application()</code> again. The app exited with code 0 and printed <code>Ready: inbox</code>.</li>
+  <li>Gemini summarized the fix.</li>
+</ol>
+<div class="log">
+  <p class="minus">{`- settings = Path("settings.json")`}</p>
+  <p class="plus">{`+ settings = Path("config/settings.json")`}</p>
+</div>
+
+</details>
+
+## What if Gemini gets stuck?
+
+In [another run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/recovered.json), Gemini needed three attempts just to get the file list.
+
+I'd already set the project folder in Python, so the tool took no arguments. Gemini supplied a folder anyway. When Python rejected the request, Gemini tried an empty path. Python rejected that too.
+
+On the third try, Gemini left the argument out. It got the file list and went on to fix the bug.
+
+Both times, my code told Gemini to "Check the declared arguments." Gemini changed the path, but the problem was that it supplied a path at all.
+
+<details>
+<summary>Compare the failed requests with the one that worked</summary>
+
+The [nine-turn run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/recovered.json) used `gemini-3.1-flash-lite`.
+
+<div class="log">
+  <p><code>list_files(path=".")</code> <span class="dim">→ Check the declared arguments.</span></p>
+  <p><code>list_files(path="")</code> <span class="dim">→ Check the declared arguments.</span></p>
+  <p><code>list_files()</code> <span class="dim">→ Three file paths.</span></p>
+</div>
+
+In an [earlier run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/interrupted.json), the API request itself failed. That case needs separate handling because Python has no model reply to process.
+
+</details>
+
+## What the harness controls
+
+Gemini chose which action to request next. My Python code controlled which tools were available, what feedback Gemini received and how long the loop could run.
+
+That last run made me wonder how much of the trouble came from my error message. What if Python had said `list_files() takes no arguments. Call it with {}.` instead?
+
+<HarnessDiagram />
+
+I'd test that by running the same task several times with the same model, changing only the error message. I'd count how often Gemini gets the next call right after a failed attempt and how often it fixes the app. That gives me a starting point for the question behind this series.
+
+> How much better can I make an AI agent without changing its underlying model?
+
+<aside class="reading-aside">
+<strong>Code and reading</strong>
+
+[Project on GitHub](https://github.com/hamed-bavar/agent-harness-lab/tree/main/01-basic-agent) · [agent.py](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/agent.py) · [Tests](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/tests/test_agent.py)
+
+Thorsten Ball's [How to Build an Agent](https://ampcode.com/how-to-build-an-agent) inspired this walkthrough. Google's [function calling guide](https://ai.google.dev/gemini-api/docs/function-calling) covers the Gemini message format.
+
+</aside>

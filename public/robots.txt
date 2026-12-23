@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://hamedbavar-site.vercel.app/sitemap-index.xml
+Sitemap: https://www.hamed-bavar.dev/sitemap-index.xml
