@@ -117,7 +117,7 @@
 	--tw-prose-td-borders: var(--border);
 }
 .prose h2 {
-	@apply border-b pb-2 text-[26px] font-semibold tracking-tight;
+	@apply scroll-mt-6 border-b pb-2 text-[26px] font-semibold tracking-tight;
 }
 .prose :where(code):not(:where(pre *)) {
 	@apply rounded bg-muted px-1.5 py-0.5 font-mono text-[0.88em] font-medium;

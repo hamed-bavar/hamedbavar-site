@@ -9,7 +9,6 @@ export interface PostRow {
 	topic: string;
 	date: string;
 	minutes: number;
-	result: string;
 }
 
 /** The post list on Writing: one full-width row per post, filtered by topic tabs. */
@@ -44,8 +43,7 @@ export function PostList({ posts, topics }: { posts: PostRow[]; topics: string[]
 								{p.title}
 							</h2>
 							<p className="max-w-[680px] text-muted-foreground">{p.description}</p>
-							<div className="mt-1 flex items-center gap-4">
-								<span className="rounded-md border px-2 py-0.5 font-mono text-[13px] text-soft">{p.result}</span>
+							<div className="mt-1">
 								<span className="text-sm font-medium">Read →</span>
 							</div>
 						</a>

@@ -13,7 +13,6 @@ const rows: PostRow[] = posts.map((p) => ({
 	topic: p.data.topic,
 	date: formatDate(p.data.pubDate),
 	minutes: readingMinutes(p.body),
-	result: p.data.result.label,
 }));
 const topics = [...new Set(posts.map((p) => p.data.topic))];
 

@@ -130,9 +130,12 @@ const next = idx >= 0 && idx < inSeries.length - 1 ? inSeries[idx + 1] : undefin
 			toc.length > 1 && (
 				<aside class="sticky top-6 hidden w-[220px] shrink-0 pt-16 lg:block">
 					<div class="mb-2.5 text-sm font-semibold">On this page</div>
-					<nav class="flex flex-col gap-2 border-l text-sm">
+					<nav data-toc aria-label="On this page" class="flex flex-col gap-2 border-l text-sm">
 						{toc.map((h) => (
-							<a href={`#${h.slug}`} class="pl-[15px] text-muted-foreground hover:text-foreground">
+							<a
+								href={`#${h.slug}`}
+								class="pl-[15px] text-muted-foreground transition-colors hover:text-foreground aria-[current=location]:font-medium aria-[current=location]:text-foreground aria-[current=location]:shadow-[-1.5px_0_0_var(--code)]"
+							>
 								{h.text}
 							</a>
 						))}
@@ -141,4 +144,50 @@ const next = idx >= 0 && idx < inSeries.length - 1 ? inSeries[idx + 1] : undefin
 			)
 		}
 	</div>
+
+	{
+		toc.length > 1 && (
+			<script is:inline>
+				(() => {
+					const links = Array.from(document.querySelectorAll('[data-toc] a[href^="#"]'));
+					const entries = links
+						.map((link) => ({
+							link,
+							heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+						}))
+						.filter((item) => item.heading);
+					if (!entries.length) return;
+
+					let frame = 0;
+					function update() {
+						frame = 0;
+						const atBottom =
+							window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+						let active = null;
+						if (atBottom) {
+							active = entries[entries.length - 1].link;
+						} else {
+							const cutoff = Math.min(180, window.innerHeight * 0.25);
+							for (const { link, heading } of entries) {
+								if (heading.getBoundingClientRect().top <= cutoff) active = link;
+							}
+						}
+						for (const { link } of entries) {
+							if (link === active) link.setAttribute('aria-current', 'location');
+							else link.removeAttribute('aria-current');
+						}
+					}
+
+					function schedule() {
+						if (!frame) frame = requestAnimationFrame(update);
+					}
+
+					window.addEventListener('scroll', schedule, { passive: true });
+					window.addEventListener('resize', schedule, { passive: true });
+					window.addEventListener('hashchange', update);
+					update();
+				})();
+			</script>
+		)
+	}
 </Base>
