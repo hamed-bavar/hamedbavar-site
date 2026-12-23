@@ -202,7 +202,7 @@ In an [earlier run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/0
 
 Throughout this walkthrough, we wrote the software that manages conversation history, executes tools, handles errors, and controls when the loop stops. Together, those pieces form the *agent harness*.
 
-Because we control the harness, we can change how the agent behaves while keeping the underlying model the same. That nine-turn run made me wonder how much of the trouble was my own error message. What if Python had returned `list_files() takes no arguments. Call it with {}.` instead?
+Because we control the harness, we can change how the agent behaves while keeping the underlying model the same. Look back at the run where Gemini needed three tries to call `list_files()`. Because `execute_tool()` only returned `"Check the declared arguments."`, Gemini tried a different path and failed a second time. What if `execute_tool()` had returned `"list_files takes no arguments."` instead?
 
 <HarnessDiagram />
 
