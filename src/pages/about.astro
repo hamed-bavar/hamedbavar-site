@@ -65,17 +65,20 @@ const openSource = [
 				<h2 class="mb-3 text-xl font-semibold tracking-tight">About me</h2>
 				<div class="flex flex-col gap-[18px] leading-[1.7] text-soft">
 					<p>
-						I’m a software engineer building LLM products. I work on everything from the interface people use to the tests
-						that tell me how often the model gets the answer right and what each answer costs.
+						I’m a software engineer with five years of experience building software across frontend, backend and cloud
+						infrastructure, working with clients in Australia and Europe.
 					</p>
 					<p>
-						I’ve spent years building React and TypeScript applications for clients in Australia and Europe.
-						I hold a BSc in computer engineering and an MSc in software engineering. My master’s thesis focused on computer vision.
+						My current focus is AI engineering, particularly the reliability of LLM-powered applications. I’m interested
+						in agent architecture, context management, evaluation and the engineering decisions that influence how these
+						systems behave in production.
 					</p>
 					<p>
-						How much better can I make an AI agent without changing its underlying model? I’m exploring that question in{' '}
-						<a class="text-foreground underline underline-offset-4" href={`${AUTHOR.github}/agent-harness-lab`}>Agent Harness Lab</a>.
-						My first experiment gives a coding agent four Python tools and a broken app to fix.
+						I hold a bachelor’s degree in Computer Engineering and a master’s degree in Software Engineering, with a
+						research background in computer vision.
+					</p>
+					<p>
+						I write about the systems I build, the experiments I run and the engineering decisions behind them.
 					</p>
 					<p>
 						The fastest way to reach me is{' '}
@@ -87,6 +90,12 @@ const openSource = [
 					{AUTHOR.linkedin && <a href={AUTHOR.linkedin} class={buttonVariants()}>Message me on LinkedIn</a>}
 					<a href={mail} class={buttonVariants({ variant: AUTHOR.linkedin ? 'outline' : 'default' })}>Email me</a>
 				</div>
+
+				<h2 class="mt-12 mb-3 text-xl font-semibold tracking-tight">Projects</h2>
+				<a class="font-medium underline underline-offset-4" href={`${AUTHOR.github}/agent-harness-lab`}>Agent Harness Lab</a>
+				<p class="mt-1.5 leading-[1.7] text-soft">
+					Python experiments exploring how tools, context and feedback affect a coding agent’s performance when the model stays the same.
+				</p>
 
 				<h2 class="mt-12 mb-1 text-xl font-semibold tracking-tight">Open source</h2>
 				<p class="mb-5 text-muted-foreground">Merged pull requests in libraries I use every day.</p>
