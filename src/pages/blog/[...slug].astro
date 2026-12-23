@@ -1,4 +1,5 @@
 ---
+import { getImage } from 'astro:assets';
 import { render } from 'astro:content';
 import { CircleCheck } from 'lucide-react';
 import Base from '../../layouts/Base.astro';
@@ -19,6 +20,9 @@ interface Props {
 }
 const { post, posts } = Astro.props;
 const { data } = post;
+const socialImage = data.socialImage
+	? await getImage({ src: data.socialImage, width: 1200, height: 630, format: 'jpeg', quality: 90 })
+	: undefined;
 const { Content, headings } = await render(post);
 const toc = headings.filter((h) => h.depth === 2);
 
@@ -33,11 +37,13 @@ const next = idx >= 0 && idx < inSeries.length - 1 ? inSeries[idx + 1] : undefin
 	title={data.title}
 	description={data.description}
 	type="article"
+	socialImage={socialImage?.src}
 	publishedTime={data.pubDate}
 	modifiedTime={data.updatedDate}
 	schema={{
 		'@type': 'BlogPosting',
 		headline: data.title,
+		image: socialImage && new URL(socialImage.src, Astro.site).href,
 		description: data.description,
 		datePublished: data.pubDate.toISOString(),
 		dateModified: (data.updatedDate ?? data.pubDate).toISOString(),

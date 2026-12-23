@@ -6,7 +6,8 @@ import { TOPICS } from './consts';
 const blog = defineCollection({
 	// One folder per post: src/content/blog/<slug>/index.mdx, images next to it.
 	loader: glob({ base: './src/content/blog', pattern: '**/index.{md,mdx}' }),
-	schema: z.object({
+	schema: ({ image }) => z.object({
+		socialImage: image().optional(),
 		title: z.string(),
 		description: z.string(),
 		pubDate: z.coerce.date(),
