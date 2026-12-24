@@ -115,12 +115,7 @@ With the file list in hand, Gemini asked for `run_application()`. This time `exe
 
 When a tool fails, Python catches the exception and returns `{"error": ...}` in the same response slot instead of crashing the script. That gives Gemini a chance to fix a bad call on the next turn. If Gemini requests multiple tools in one turn, `run_tools()` runs them in order and sends all the results back together.
 
-<details>
-<summary>What can the tools access?</summary>
-
-The repository version works on a temporary copy of the sample app. Python checks file paths and gives each app run five seconds. The app still runs with the permissions of your Python process, so use a trusted sample. A temporary directory alone does not isolate code execution.
-
-</details>
+The file tools check that each path stays inside the project, and `run_application()` gives the app five seconds to finish. The app still runs with your Python process's permissions, so use a trusted sample in an isolated environment.
 
 ## 4. When does the loop stop?
 
@@ -136,14 +131,7 @@ With the loop in place, `main()` points the agent at `startup-app` and prints th
 
 <CodeSnippets step={5} />
 
-<details>
-<summary>Why save the entire model reply?</summary>
-
-Keeping the original turn preserves the IDs that connect tool calls to their results. It also keeps any [thought signatures](https://ai.google.dev/gemini-api/docs/thought-signatures) Gemini includes to carry information between requests.
-
-</details>
-
-Here is what happened when I ran it on the broken app with only that one-sentence prompt.
+`history.append(turn)` saves the full reply so the next request includes the tool calls, their IDs and any [thought signatures](https://ai.google.dev/gemini-api/docs/thought-signatures) Gemini sent. The final `return` filters out reasoning summaries so the user sees only the answer.
 
 ## How the agent found the bug
 
@@ -175,16 +163,7 @@ This [recorded run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/0
 
 ## What if Gemini gets stuck?
 
-In [another run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/recovered.json), Gemini needed three tries just to list the files.
-
-Because Python already knew the project folder, `list_files` took no arguments. Gemini passed `path="."` anyway. Python rejected it, so Gemini tried `path=""`, and Python rejected that too. On the third try, Gemini dropped the argument, got the file list, and went on to fix the bug.
-
-Both times, my error message only said "Check the declared arguments." Gemini kept tweaking the path when the mistake was passing one at all.
-
-<details>
-<summary>Compare the failed requests with the one that worked</summary>
-
-The [nine-turn run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/recovered.json) used `gemini-3.1-flash-lite`.
+In [another run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/recovered.json), `gemini-3.1-flash-lite` needed three tries just to list the files. My code already knew the project folder, so `list_files()` expected no arguments.
 
 <div class="log">
   <p><code>list_files(path=".")</code> <span class="dim">→ Check the declared arguments.</span></p>
@@ -192,9 +171,7 @@ The [nine-turn run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/0
   <p><code>list_files()</code> <span class="dim">→ Three file paths.</span></p>
 </div>
 
-In an [earlier run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/interrupted.json), the API request itself failed. That case needs separate handling because Python has no model reply to process.
-
-</details>
+Gemini changed the path on its second try. On the third, it left the argument out, got the file list and went on to fix the bug.
 
 ## What the harness controls
 
