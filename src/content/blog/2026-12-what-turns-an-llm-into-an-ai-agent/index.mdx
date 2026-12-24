@@ -51,19 +51,22 @@ That surrounding code is the *agent harness*. Put a model and a harness together
 
 To see what the harness adds, I built a small one in Python with Gemini for this startup bug, starting from a single API call.
 
-## 1. A stateless API call
+## 1. Starting with a single API call
 
-Suppose Gemini asks for the error message. If I send only the traceback on the next API call, how will it remember I asked it to fix the app?
+The first version of `agent.py` does just one thing. It sends the bug report to Gemini and prints the response.
 
-An LLM API call like `generate_content()` is *stateless*. Each request is independent, and the model keeps no memory of earlier calls.
-
-To carry context across requests, we keep a *conversation history* in a list called `history`. It starts with the bug report. As the agent works, we append Gemini's replies and the results of any tools it requested, then send that updated list with every new request so Gemini can decide what to do next based on what has already happened.
-
-In `agent.py`, `main()` creates `history` with the task and `ask_model()` sends it to Gemini.
+- `main()` prepares the initial message and initializes the Gemini client.
+- `ask_model()` sends the conversation history to Gemini and returns its response.
 
 <CodeSnippets step={2} />
 
-So far, `history` holds only that one sentence. Gemini can guess what to check, but it can't see the files or run the app to find out what broke.
+Why store a single message in a list called `history`?
+
+Suppose Gemini asks for the error message. If I send only the traceback in my next call, Gemini won't know I originally asked it to fix the app. Each call to `generate_content()` is *stateless*. It doesn't automatically include earlier messages.
+
+To continue the conversation, I keep my messages and Gemini's replies in `history` and send the updated list with each request. That's the *conversation history*.
+
+But even with the whole conversation, Gemini still has no access to the project files. How can I give it a way to investigate the crash?
 
 <details id="setup">
 <summary>Run the complete project locally</summary>
@@ -80,11 +83,24 @@ For live runs, use an isolated environment. The agent can run code it just edite
 
 I could paste all three files into the prompt. But on a larger project, I'd have to figure out which files matter before Gemini could help me debug the crash.
 
-Suppose Gemini replies, "Can you show me what's in `main.py`?" I'd open the file, copy its contents and paste them into the chat. I already have a Python function that can do that work. How do I let Gemini ask for it?
+Suppose Gemini needs to inspect `main.py`. Normally, I'd open the file, copy its contents and paste them into the conversation.
 
-A *tool* is a function an LLM can request to perform a specific action. We give the model a list of available tools, each with a name, a description of what it does, and the parameters it accepts. Based on the task at hand and those descriptions, the model decides which tool to use and what arguments to pass. That request is a *tool call*. Our application runs the requested function and sends the result back to the model.
+I can automate the first part with a Python function called `read_file()`. Here's a simplified version.
 
-For our coding agent, I defined four tools so Gemini can explore the project, reproduce the crash, and fix the bug:
+```python
+from pathlib import Path
+
+def read_file(path):
+    return Path(path).read_text(encoding="utf-8")
+```
+
+The version in the agent also checks that the path stays inside the project. But how does Gemini know this function exists, and how can it ask to use it?
+
+A *tool* is a function an LLM can ask the application to run. I give the model a list of tools, each with a name, a description of what it does and the parameters it accepts.
+
+Based on the task and those descriptions, the model decides which tool to use and what arguments to pass. That request is a *tool call*. The application runs the function and sends the result back to the model.
+
+For this coding agent, I defined four tools so Gemini can explore the project, reproduce the crash and fix the bug.
 
 - `list_files()` returns every file path in the project.
 - `read_file(path)` returns the contents of one file.
@@ -101,11 +117,35 @@ The [Gemini SDK](https://googleapis.github.io/python-genai/#automatic-python-fun
 
 ## 3. Who runs the tool?
 
-When Gemini decides to use a tool, it returns a structured request with the function name and its arguments, such as `{"name": "read_file", "args": {"path": "main.py"}}`. Our Python application has to match that name to an actual Python function, run it with those arguments, and return the result to Gemini. In our code, `execute_tool()` handles that mapping.
+When Gemini decides to use a tool, it returns a structured request containing the function name and its arguments. Here's what a request to read `main.py` might look like.
 
-Before reading a file, Gemini needs to know which files exist. In the recorded run, it started by requesting `list_files()`. Python scanned the folder and got three file paths, but Gemini still hadn't seen them.
+```json
+{
+  "name": "read_file",
+  "args": {
+    "path": "main.py"
+  }
+}
+```
 
-This is where `history` comes in. Python appends both Gemini's request and the tool result to `history`, then makes another API call.
+Gemini is asking my application to run `read_file()` with `main.py` as the path. It wants to inspect the startup code to see what might be causing the crash.
+
+**At this point, no file has been read yet.**
+
+In my implementation, `execute_tool()` matches the requested name to a Python function and calls it with the supplied arguments.
+
+In the recorded run, Gemini first had to find out which files existed. It requested `list_files()`, and my code scanned the project folder. Now the Python process had three file paths, but Gemini hadn't seen them yet.
+
+To send the paths back, I add two things to `history`, in order.
+
+1. Gemini's original reply requesting `list_files()`.
+2. The result of that request, a list of three file paths.
+
+Why send Gemini its own request back?
+
+Remember that each API call is stateless. Without the previous reply, Gemini would get three paths with no record of asking for them. Keeping the request and its result together tells Gemini which action produced those paths.
+
+I then send the updated conversation history to Gemini in the next API call.
 
 <ToolSequenceDiagram />
 
