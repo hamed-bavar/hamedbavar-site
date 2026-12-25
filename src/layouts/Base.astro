@@ -21,7 +21,8 @@ interface Props {
 }
 
 const { title, description = SITE_DESCRIPTION, type = 'website', schema, publishedTime, modifiedTime } = Astro.props;
-const fullTitle = title ? `${title} · ${SITE_TITLE}` : `${SITE_TITLE}: writing`;
+const homeTitle = `${SITE_TITLE} · Software & AI Engineering`;
+const fullTitle = title ? `${title} · ${SITE_TITLE}` : homeTitle;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const { socialImage } = Astro.props;
 const ogImage = new URL(socialImage ?? AUTHOR.photo, Astro.site);
@@ -51,7 +52,7 @@ const imageAlt = socialImage ? title : AUTHOR.name;
 		<link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={new URL('rss.xml', Astro.site)} />
 		<meta property="og:type" content={type} />
 		<meta property="og:url" content={canonical} />
-		<meta property="og:title" content={title ?? SITE_TITLE} />
+		<meta property="og:title" content={title ?? homeTitle} />
 		<meta property="og:description" content={description} />
 		<meta property="og:image" content={ogImage} />
 		<meta property="og:site_name" content={SITE_TITLE} />

@@ -2,7 +2,7 @@
 
 export const SITE_TITLE = 'Hamed Bavar';
 export const SITE_DESCRIPTION =
-	'I write about the systems I build, the experiments I run and the engineering decisions behind them.';
+	'I write about AI agents, LLM harnesses, the systems I build, and the engineering decisions behind them.';
 
 export const AUTHOR = {
 	name: 'Hamed Bavar',
