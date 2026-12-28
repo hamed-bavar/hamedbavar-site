@@ -22,7 +22,9 @@ I gave a small coding agent one sentence:
 
 > This application won't start. Find out why and fix it.
 
-The app has three files, and `python main.py` crashes on startup:
+Six turns later, the app was running.
+
+I never gave it the error message, the file names or any code. This is what it had to discover for itself:
 
 <div class="log">
   <div class="tree">{`startup-app/
@@ -35,11 +37,7 @@ The app has three files, and `python main.py` crashes on startup:
   <p class="minus">{`FileNotFoundError: [Errno 2] No such file or directory: 'settings.json'`}</p>
 </div>
 
-<CodeSnippets step={1} />
-
-The bug is obvious once you see the files: `main.py` looks for `settings.json` in the project root, but the file is in `config/settings.json`.
-
-Gemini didn't get the file tree or the error. It only got that one sentence. How does it find and fix the bug from there?
+The language model inside that agent can't open a file or run `python main.py` on its own. So how did it find the bug?
 
 ## Who runs the commands?
 
@@ -177,14 +175,20 @@ With the loop in place, `main()` points the agent at `startup-app` and prints th
 
 On turn 1, `list_files()` returned `config/settings.json`. On turn 2, `run_application()` reported that the app crashed looking for `settings.json`.
 
-Next, Gemini asked to read both `main.py` and `config/settings.json` in the same turn. `main.py` was loading `Path("settings.json")` from the project root instead of `config/settings.json`. Gemini asked Python to change that one line, then asked it to run the app again.
+Next, Gemini asked to read both `main.py` and `config/settings.json` in the same turn.
+
+<CodeSnippets step={1} />
+
+`main.py` was loading `Path("settings.json")` from the project root instead of `config/settings.json`. Gemini asked Python to change that one line, then asked it to run the app again.
 
 This time `main.py` exited with code 0 and printed `Ready: inbox`. Python sent that output back, and Gemini wrapped up with a short summary.
+
+That summary isn't proof, though. In the code above, Gemini decides whether to run the app again, so a final reply alone doesn't tell you the fix worked.
 
 <details>
 <summary>See the six turns and the one-line fix</summary>
 
-This [recorded run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/repair.json) used `gemini-3.5-flash-lite`. I recorded these six turns with an earlier version of the agent that also ran a separate check after the loop ended. In the code above, Gemini decides whether to run the app again, so a final reply alone doesn't tell you the fix worked.
+This [recorded run](https://github.com/hamed-bavar/agent-harness-lab/blob/main/01-basic-agent/examples/repair.json) used `gemini-3.5-flash-lite`. I recorded these six turns with an earlier version of the agent that also ran a separate check after the loop ended.
 
 <ol class="trace">
   <li>Gemini requested <code>list_files()</code>. Python returned three paths.</li>
@@ -233,3 +237,5 @@ To test that, I'd keep the model fixed, change only that error string, and run t
 Thorsten Ball's [How to Build an Agent](https://ampcode.com/how-to-build-an-agent) inspired this walkthrough. Google's [function calling guide](https://ai.google.dev/gemini-api/docs/function-calling) covers the Gemini message format.
 
 </aside>
+
+I'm Hamed, a software engineer focused on the reliability of LLM-powered applications. You can find me on LinkedIn: [https://www.linkedin.com/in/hamedbavarnegin/](https://www.linkedin.com/in/hamedbavarnegin/)
