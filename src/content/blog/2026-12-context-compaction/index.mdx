@@ -72,16 +72,16 @@ Notice what happens if you compact those 48 lines with a lossy summary like:
 
 > Five requests failed while formatting amounts in Japanese yen. All five raised a division by zero error.
 
-That's plenty to find and fix the bug, but it wipes out every per-request detail (`req_0129`, `ORD-4109`, `trc_50814c7b`). Once the bug is fixed, running `replay_requests()` again only proves the refund works *now*. The only place to find what broke on the first attempt and its trace ID is that original pre-fix log.
+That's plenty to find and fix the bug, but it wipes out every per-request detail (`req_0129`, `ORD-4109`, `trc_50814c7b`). Once the bug is fixed, running `replay_requests()` again only proves the refund works *now*. The only place to find what broke on the first try and its trace ID is that original pre-fix log.
 
-To test whether the agent could recover those details fairly, I queued two prompts in a list called `pending`:
+To test reversible compaction fairly, I ran the agent in two phases inside the same conversation:
 
-1. Fix the HTTP 500 errors in the checkout API and verify the replay succeeds.
-2. *Injected only after the fix is done:* What were the original request ID, error and trace ID for refund `ORD-4109`?
+1. **First prompt:** Fix the HTTP 500 errors in the checkout API and verify the replay succeeds.
+2. **Follow-up (sent only after the fix is done):** What were the original request ID, error and trace ID for refund `ORD-4109`?
 
-Holding the second prompt back ensures Gemini has no reason to pay special attention to `ORD-4109` while debugging.
+Because Gemini doesn't see the second question until after the bug is fixed (and after compaction has already moved the first log out of `history`), it has no reason to memorize `ORD-4109` up front. If it can still answer accurately, reversible compaction worked.
 
-Before looking at the Python code, here is the entire 4-step mechanism on one map. Python runs Steps 1 through 3 automatically before every turn; Gemini triggers Step 4 on its own if a later question needs something we archived.
+Here's the big picture of how the log moves out of `history` and back in again before we look at the Python code:
 
 <OverviewDiagram />
 
@@ -91,7 +91,7 @@ Before looking at the Python code, here is the entire 4-step mechanism on one ma
 
 ### Step 1: Check the budget before each turn
 
-In `run_agent()`, only the first prompt starts in `history`, and `archive` holds copies of older results in a Python dictionary for the session. Right before every call to `ask_model()`, `compact()` checks whether `history` has crossed `budget` and swaps eligible tool results for archive references in place.
+In `run_agent()`, `pending` holds the two prompts waiting to be sent, so only the first starts in `history`, and `archive` is the in-memory dictionary holding off-prompt copies for this session. Right before every call to `ask_model()`, `compact()` checks whether `history` has crossed `budget` and swaps eligible tool results for archive references in place.
 
 <CodeSnippets step={1} />
 
