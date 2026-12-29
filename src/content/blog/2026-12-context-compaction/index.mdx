@@ -11,6 +11,7 @@ draft: true
 import CodeSnippets from './CodeSnippets.astro';
 import LogDiagram from './LogDiagram.astro';
 import ContextDiagram from './ContextDiagram.astro';
+import OverviewDiagram from './OverviewDiagram.astro';
 import Callout from '../../../components/Callout.astro';
 
 When a coding agent gives a bad answer, my first instinct is usually to tweak the prompt. Half the time, the prompt isn't the problem. The problem is everything else riding along in the request: old tool logs, stale test runs, files it opened ten turns ago.
@@ -92,10 +93,9 @@ I wanted the smaller history without throwing the evidence away. Instead of summ
 
 ## Making compaction reversible in Python
 
-Reversible compaction splits the work in two:
+Before looking at the code, here is the whole 4-step loop on one map. Python handles Steps 1 through 3 automatically before every turn; Gemini triggers Step 4 on its own if a later question needs something we archived.
 
-- **Python decides what to move out.** Before each model call, it checks if `history` is over budget, copies older large tool results into an in-memory `archive` dictionary, and leaves a short reference ID (like `arc_001`) in their place.
-- **Gemini decides when to pull something back.** If a later question needs an archived result, Gemini calls a tool with that ID.
+<OverviewDiagram />
 
 To make the test fair, I queued two prompts in `pending`:
 
