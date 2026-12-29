@@ -100,11 +100,17 @@ I wanted the shorter conversation and a way to recover the exact error. So I kep
 
 ## Making compaction reversible in Python
 
-To test whether the agent could recover the original error, I wrote two prompts in advance. The first asked for the repair. The second asked about the refund. I kept that question out of the conversation until Gemini reported the fix, so it had no reason to single out ORD-4109 during the repair.
+Reversible compaction splits the job in two:
 
-I split the work between Python and Gemini. **Python decides which results to move** using rules I can inspect. **Gemini decides when to ask for a result back** based on the task and the references it can see.
+- **Python decides what to move out.** Before each model call, it checks whether `history` is over budget, copies older large tool results into an in-memory `archive` dictionary, and leaves a short reference ID (like `arc_001`) in their place.
+- **Gemini decides when to pull something back.** If a later question needs an archived output, Gemini calls a tool with that reference ID.
 
-In the loop below, `pending` holds the prompts waiting to be sent. Only the first goes into `history` at the start. The `archive` keeps copies of older results in a Python dictionary for this session.
+To test this fairly, I queued two prompts in `pending`:
+
+1. Fix the HTTP 500 errors in the checkout API.
+2. *Sent only after the fix is done:* What were the original error and trace ID for refund `ORD-4109`?
+
+Holding the second prompt back makes sure Gemini has no reason to pay special attention to `ORD-4109` while fixing the bug. Only the first prompt starts in `history`, and `compact()` runs at the top of every turn:
 
 <CodeSnippets step={2} />
 
