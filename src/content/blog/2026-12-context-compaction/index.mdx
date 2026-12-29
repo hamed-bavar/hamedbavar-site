@@ -69,7 +69,9 @@ In a haystack benchmark, you already know what needle you're looking for. A codi
 
 ### Choosing what to keep
 
-If I already knew I only cared about `ORD-4109`, I could filter the log before sending it to Gemini. That's **context selection**. Here, I asked the agent to debug all five failures, so it genuinely needed the full log on turn 1. The real question is whether it still needs all 48 lines on every turn after that.
+If I already knew I only cared about `ORD-4109`, I could filter the log before sending it to Gemini. That's **context selection**: pulling only the relevant pieces into the prompt up front, like searching a repo with `grep` or fetching a few matching docs instead of loading everything.
+
+Selection works well when you already know what to look for. Here, I asked the agent to debug all five failures, so it genuinely needed the full log on turn 1. The real question is whether it still needs all 48 lines on every turn after that.
 
 Here's a short excerpt from what `replay_requests()` returned on turn 1, with the `ORD-4109` refund highlighted:
 

@@ -20,13 +20,13 @@ import ToolSequenceDiagram from './ToolSequenceDiagram.astro';
 import HarnessDiagram from './HarnessDiagram.astro';
 import Callout from '../../../components/Callout.astro';
 
-When you ask [Claude Code](https://code.claude.com/docs/en/how-claude-code-works), Codex or Antigravity to fix a bug, it can read files, edit your code and run tests. The language model itself has no direct access to your machine. So who runs the commands?
+When you ask [Claude Code](https://code.claude.com/docs/en/how-claude-code-works), Codex or Antigravity to fix a bug, it reads files, edits your code and runs tests. The language model itself can't touch your machine, though. Something else has to run those commands.
 
-<span id="who-runs-the-commands" class="scroll-mt-6"></span>Suppose the model asks to run your tests. The software around it checks whether the command is allowed, runs it if approved and sends the output back to the model. That software is called the **agent harness**.
+<span id="who-runs-the-commands" class="scroll-mt-6"></span>That "something else" is the **agent harness**. When the model asks to run your tests, the harness checks whether the command is allowed, executes it, and hands the output back.
 
-<span id="what-turns-a-model-into-an-agent" class="scroll-mt-6"></span>If a test fails, the model can use the error to decide which file to read next. The harness returns the file, and the model can then request an edit. That repeated exchange is the **agent loop**.
+<span id="what-turns-a-model-into-an-agent" class="scroll-mt-6"></span>If a test fails, the model uses that error to ask for the next file, reads what the harness returns, and requests an edit. Repeating that back-and-forth until the job is done is the **agent loop**.
 
-You can use that distinction when debugging an agent. If it keeps suggesting the same fix, check whether your harness actually sent it the error from the last attempt.
+That split is genuinely useful when debugging an agent. If it keeps suggesting the same broken fix, half the time the model isn't being stubborn: the harness just didn't send back the error from the last attempt.
 
 ## The bug the agent has to fix
 
@@ -70,13 +70,9 @@ I used Gemini for the model. To see what the harness adds, I started with the si
 
 <CodeSnippets step={2} />
 
-Why store a single message in a list called `history`?
+I keep even that first prompt inside a list called `history` because every call to `generate_content()` is *stateless*. If Gemini asks for the error message and I send only the traceback on the next request, it won't remember I originally asked it to fix the app.
 
-Suppose Gemini asks for the error message. If I send only the traceback in my next call, Gemini won't know I originally asked it to fix the app. Each call to `generate_content()` is *stateless*. It doesn't automatically include earlier messages.
-
-To continue the conversation, I keep my messages and Gemini's replies in `history` and send the updated list with each request. That's the *conversation history*.
-
-Keeping the conversation solves one problem. Gemini knows what I asked it to do. It still has no way to inspect the project files.
+Appending my messages and Gemini's replies to `history` (the *conversation history*) and resending the list keeps the thread intact. Even with history in place, though, Gemini still can't inspect any files in the project.
 
 <details id="setup">
 <summary>Run the complete project locally</summary>
@@ -104,11 +100,9 @@ def read_file(path):
     return Path(path).read_text(encoding="utf-8")
 ```
 
-The version in the agent also checks that the path stays inside the project. But how does Gemini know this function exists, and how can it ask to use it?
+The real version in the agent also makes sure the path stays inside the project folder. For Gemini to know `read_file()` exists and how to call it, I pass a list of tool descriptions (name, purpose and parameters) on every request.
 
-I give the model a list of tools, each with a name, a description of what it does and the parameters it accepts.
-
-Based on the task and those descriptions, the model decides which tool to use and what arguments to pass. That request is a *tool call*. The application runs the function and sends the result back to the model.
+Based on the task and those descriptions, Gemini can ask to run a function with specific arguments (a *tool call*), and my Python code runs it and returns the output.
 
 For this coding agent, I defined four tools so Gemini can explore the project, reproduce the crash and fix the bug.
 
@@ -129,7 +123,7 @@ The [Gemini SDK](https://googleapis.github.io/python-genai/#automatic-python-fun
 
 </Callout>
 
-<span id="3-who-runs-the-tool" class="scroll-mt-6"></span>So what does my code actually get back? If Gemini wants to inspect the startup file, the request looks like this.
+<span id="3-who-runs-the-tool" class="scroll-mt-6"></span>When Gemini wants to inspect `main.py`, the tool call that comes back looks like this:
 
 ```json
 {
@@ -140,11 +134,7 @@ The [Gemini SDK](https://googleapis.github.io/python-genai/#automatic-python-fun
 }
 ```
 
-Gemini is asking my application to run `read_file()` with `main.py` as the path. It wants to inspect the startup code to see what might be causing the crash.
-
-**At this point, no file has been read yet.**
-
-In my implementation, `execute_tool()` matches the requested name to a Python function and calls it with the supplied arguments.
+**At this point, no file has been read yet.** Gemini has only returned a structured request asking my code to run `read_file("main.py")`. In my script, `execute_tool()` matches the tool name to a Python function and runs it with those arguments.
 
 In the recorded run, Gemini first had to find out which files existed. It requested `list_files()`, and my code scanned the project folder. Now the Python process had three file paths, but Gemini hadn't seen them yet.
 
@@ -235,17 +225,17 @@ Gemini changed the path on its second try. On the third, it left the argument ou
 
 ## What the harness controls
 
-<span id="what-i-learned" class="scroll-mt-6"></span>Gemini chose to call `list_files()` again. The harness controlled what Gemini knew about the failed attempt.
+<span id="what-i-learned" class="scroll-mt-6"></span>Gemini decided to retry `list_files()`, while my harness controlled what it learned from each failed call.
 
-In this case, `execute_tool()` rejected the call because `list_files()` takes no arguments. The generic message `"Check the declared arguments."` left Gemini with two options. It could change the path or leave it out entirely. Gemini tried both, in that order.
+Here, `execute_tool()` rejected the call because `list_files()` takes no arguments, then replied with a generic `"Check the declared arguments."` That left Gemini guessing whether to change the path or drop the argument altogether, and it ended up trying both in order.
 
-I'd make the error explicit. A response like `"list_files takes no arguments. Call list_files()."` tells the model exactly how to retry.
+An explicit error like `"list_files takes no arguments. Call list_files()."` would tell the model straight away how to recover.
 
 <HarnessDiagram />
 
-A clearer message removes the ambiguity. Whether it leads to fewer retries is a separate question. To test that, I'd keep the model and task fixed, change only the error message and repeat both versions. I'd measure how often the next call succeeds and how often the agent fixes the app.
+Removing that ambiguity looks better on paper, though proving it actually cuts retries takes more than one run. To test it properly, I'd keep the model and task fixed, swap only that error string, and repeat both versions to measure next-call recovery and overall fix rate.
 
-Those are two ways to measure progress on the question behind this series.
+That's the core question I want to keep testing across this series:
 
 > How much better can I make an AI agent without changing its underlying model?
 
