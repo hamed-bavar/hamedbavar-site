@@ -43,7 +43,7 @@ Once the bug is fixed, replaying the requests tells me whether that refund works
 
 I asked the agent to reproduce the failures, fix the configuration and run the same requests again. The model behind the agent, Gemini, can ask my Python program to run a function. We call that function a *tool*. The first tool Gemini requested was `replay_requests()`, which runs the sample requests and prints a log line for each one.
 
-Python now has the log. Gemini still needs to see it, and the API call I use doesn't remember the previous exchange. So Python keeps a list called `history`. It starts with my task, then Python adds Gemini's request to run the tool and the log it got back.
+Python now has the log. Gemini still needs to see it, and the API call I use is stateless. So Python keeps a list called `history`. It starts with my task, then Python adds Gemini's request to run the tool and the log it got back.
 
 On the next call, Python sends that list along with the agent's standing instructions and descriptions of the tools Gemini can request. Here's a shortened version of that second call.
 
