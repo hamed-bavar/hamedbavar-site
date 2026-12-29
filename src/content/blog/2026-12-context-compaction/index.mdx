@@ -37,9 +37,9 @@ This walkthrough builds on the minimal Python coding agent from the previous pos
 
 </Callout>
 
-I built a small checkout app that replays 48 sample requests locally. Five of them return HTTP 500, which means the app failed while processing them. One is a refund for order ORD-4109.
+I built a small checkout app that replays 48 sample orders locally. Five of them return HTTP 500, meaning the app crashed while handling them. One of those failing entries is a sample refund labeled `ORD-4109`, which I'll ask the agent about later.
 
-Once the bug is fixed, running that refund again tells me whether it works now. Only the original log can tell me which error occurred on the first attempt and give me its trace ID, the identifier for that particular execution.
+Once the bug is fixed, replaying the requests tells me whether that refund works now. Only the original log from before the fix can tell me which error occurred on the first attempt and give me its trace ID, the unique ID for that failed request.
 
 I asked the agent to reproduce the failures, fix the configuration and run the same requests again. The model behind the agent, Gemini, can ask my Python program to run a function. We call that function a *tool*. The first tool Gemini requested was `replay_requests()`, which runs the sample requests and prints a log line for each one.
 
