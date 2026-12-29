@@ -10,6 +10,7 @@ const blog = defineCollection({
 		socialImage: image().optional(),
 		title: z.string(),
 		description: z.string(),
+		showSubtitle: z.boolean().default(true),
 		pubDate: z.coerce.date(),
 		updatedDate: z.coerce.date().optional(),
 		topic: z.enum(TOPICS),
@@ -26,6 +27,7 @@ const blog = defineCollection({
 		repo: z.url().optional(),
 		// Drafts show on localhost only, never on the live site.
 		draft: z.boolean().default(true),
+		archived: z.boolean().default(false),
 	}),
 });
 

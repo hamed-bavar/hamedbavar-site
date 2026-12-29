@@ -1,0 +1,45 @@
+---
+const rows = [
+  ['System instructions', 'How to check the current app state'],
+  ['Tool definitions', 'Which actions Gemini can request'],
+  ['User message', 'Fix the checkout API'],
+  ['Previous model reply', 'Please replay the sample requests'],
+  ['Tool result', '48 log lines and a summary'],
+];
+---
+<figure>
+  {[false, true].map(mobile => {
+    const w = mobile ? 340 : 680;
+    const dy = mobile ? 67 : 49;
+    const bottom = 54 + rows.length * dy;
+    return (
+      <svg class={mobile ? 'compact' : 'wide'} viewBox={`0 0 ${w} ${bottom + 96}`} role="img" aria-label="On the second call, Python sends instructions, tool definitions and three history items to Gemini. The history contains the task, Gemini's request to replay the app and the log.">
+        <text x="18" y="29" class="caption">WHAT PYTHON SENDS ON TURN 2</text>
+        {rows.map(([name, value], i) => (
+          <g transform={`translate(14 ${46 + i * dy})`}>
+            <rect width={w-28} height={dy-5} rx="6" class={i >= 2 ? 'history' : ''}/>
+            <text x="13" y={mobile ? 24 : 28} font-weight="600">{name}</text>
+            <text x={mobile ? 13 : 252} y={mobile ? 47 : 28}>{value}</text>
+          </g>
+        ))}
+        <path d={`M${w/2} ${bottom-12}v36m-5 -6l5 6 5 -6`} />
+        <text x={w/2} y={bottom+50} text-anchor="middle" font-weight="600">Gemini</text>
+        <text x={w/2} y={bottom+73} text-anchor="middle">Requests the list of files</text>
+      </svg>
+    );
+  })}
+  <figcaption>The last three rows come from <code>history</code>. They show what I asked, what Gemini requested and what Python returned.</figcaption>
+</figure>
+<style>
+figure{margin:1.75rem 0;border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden}
+svg{display:block;width:100%;height:auto}
+text{fill:var(--foreground);font-size:16px}
+.compact text{font-size:14px}
+text.caption,.compact text.caption{fill:var(--muted-foreground);font-weight:650;font-size:12px;letter-spacing:1px}
+rect{fill:var(--background);stroke:var(--border)}
+.history{fill:var(--tint)}
+path{fill:none;stroke:var(--muted-foreground);stroke-width:1.5}
+figcaption{font-size:14px;line-height:1.6;border-top:1px solid var(--border);padding:12px 18px;color:var(--muted-foreground)}
+.compact{display:none}
+@media(max-width:620px){.compact{display:block}.wide{display:none}}
+</style>

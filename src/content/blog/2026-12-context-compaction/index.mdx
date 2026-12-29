@@ -1,0 +1,228 @@
+---
+title: "Context engineering: What can an AI agent afford to forget?"
+description: "How a Python coding agent chooses which tool results to keep in context and recovers the original log after a bug fix."
+pubDate: 2026-12-29
+topic: Agents
+showSubtitle: false
+socialImage: ./social.png
+draft: true
+---
+
+import CodeSnippets from './CodeSnippets.astro';
+import LogDiagram from './LogDiagram.astro';
+import ContextDiagram from './ContextDiagram.astro';
+import Callout from '../../../components/Callout.astro';
+
+When an AI assistant gives you a poor answer, how often do you rewrite the prompt before checking what else you're sending to the model?
+
+The instructions, conversation history, files and search results available to the model when it answers are its **context**. Deciding what to include at each step and writing the code that supplies it is **context engineering**.
+
+For example, if you ask a coding agent to check a change, it matters whether the model sees the test results from before or after the edit. A more precise prompt won't help if the only results it gets are out of date.
+
+Keeping every test run solves one problem but creates another. Each run adds more output to the conversation, which raises input costs, slows replies and buries the lines that still matter.
+
+There are a few ways to manage that growth: saving notes in external memory, isolating noisy work in subagents or compacting the history itself. This post focuses on **context compaction**, which means shortening what you carry forward, for example by replacing an old test log with a summary.
+
+But what if the next question depends on a line you left out?
+
+## How does a log get into the model's context?
+
+<span id="what-is-context-engineering" class="scroll-mt-6"></span>To see how that decision plays out, I extended my Python coding agent so it could set a log aside and ask for it again. The first step was to trace how the log got into the conversation.
+
+<Callout variant="info" title="Prerequisite">
+
+This walkthrough extends the minimal Python coding agent from the previous post (a tool loop, conversation history and four tools). If you haven't read it yet, start there first:
+
+<p class="callout-link"><a href="/blog/2026-12-what-turns-an-llm-into-an-ai-agent/">What turns an LLM into an AI agent?</a></p>
+
+</Callout>
+
+I built a small checkout app that replays 48 sample requests locally. Five of them return HTTP 500, which means the app failed while processing them. One is a refund for order ORD-4109.
+
+Once the bug is fixed, running that refund again tells me whether it works now. Only the original log can tell me which error occurred on the first attempt and give me its trace ID, the identifier for that particular execution.
+
+I asked the agent to reproduce the failures, fix the configuration and run the same requests again. The model behind the agent, Gemini, can ask my Python program to run a function. We call that function a *tool*. The first tool Gemini requested was `replay_requests()`, which runs the sample requests and prints a log line for each one.
+
+Python now has the log. Gemini still needs to see it, and the API call I use doesn't remember the previous exchange. So Python keeps a list called `history`. It starts with my task, then Python adds Gemini's request to run the tool and the log it got back.
+
+On the next call, Python sends that list along with the agent's standing instructions and descriptions of the tools Gemini can request. Here's a shortened version of that second call.
+
+<ContextDiagram />
+
+In `ask_model()`, the line `contents=history` sends the conversation. The `disable=True` setting leaves my program in charge of running the requested functions.
+
+<CodeSnippets step={1} />
+
+Each call to Gemini is one *turn*. The instructions and tool descriptions stay the same, but every time Python adds a tool request and its result to `history`, the next turn carries more data. Even when Gemini just wants to check the filenames, it gets all 48 log lines again.
+
+How much can we keep sending? A model's *context window* is the limit on how much information it can work with at once. We measure it in tokens, the pieces of text the model processes.
+
+[Lance Martin uses a helpful analogy](https://rlancemartin.github.io/2025/06/23/context_engineering/). Think of the model as a CPU and its context window as RAM. Your repository can hold thousands of files. The model can work with the parts your program has loaded into that space.
+
+[Some Gemini models accept a million tokens or more](https://ai.google.dev/gemini-api/docs/long-context). For this little app, I'd normally keep the whole log.
+
+But imagine running a full test suite after every edit. Each run adds thousands of lines. Sending them again can increase input costs and the time it takes to get a response. There's also a question of how well the model can use what's in front of it.
+
+<Callout variant="info" title="Needle in a Haystack and context rot">
+
+In a test called *Needle in a Haystack*, you hide a fact in a long document and ask the model to find it. For example, bury a trace ID somewhere in 500 pages of logs and ask for the ID associated with a particular order.
+
+Many models do well on the simple version. Now add dozens of nearly identical entries for that order. The model has to distinguish the first failed refund from a later successful retry. Both entries look relevant. Only one answers the question.
+
+[Chroma's experiments](https://research.trychroma.com/context-rot) explored how length, distracting information and the wording of the question affect retrieval. A decline in performance as the input grows is often called *context rot*. How much it matters depends on the model and the task.
+
+</Callout>
+
+In the haystack test, I know what I'm looking for when I ask the question. My agent has to manage the log before anyone has asked about a particular refund.
+
+<div class="[&>h3]:text-xl [&>h3]:font-medium [&>h3]:border-0">
+
+### Choosing what to keep
+
+If I knew from the start that I only cared about ORD-4109, I could filter the log before sending it to Gemini. That's **context selection**. But I asked the agent to investigate all five failures. It needed the full log at the start. Does it still need every line on every turn?
+
+Here's what compaction could look like for those 48 lines. Imagine replacing them with this summary.
+
+> Five requests failed while formatting amounts in Japanese yen. All five raised a division by zero error.
+
+That gives me a good lead on the bug. It also leaves out every trace ID. If someone asks about a specific refund later, the summary can't answer the question.
+
+I wanted the shorter conversation and a way to recover the exact error. So I kept a copy of the full log outside the conversation, in a temporary archive. In its place I left a short reference that Gemini could use to ask for the log again.
+
+</div>
+
+## Making compaction reversible in Python
+
+To test whether the agent could recover the original error, I wrote two prompts in advance. The first asked for the repair. The second asked about the refund. I kept that question out of the conversation until Gemini reported the fix, so it had no reason to single out ORD-4109 during the repair.
+
+I split the work between Python and Gemini. **Python decides which results to move** using rules I can inspect. **Gemini decides when to ask for a result back** based on the task and the references it can see.
+
+In the loop below, `pending` holds the prompts waiting to be sent. Only the first goes into `history` at the start. The `archive` keeps copies of older results in a Python dictionary for this session.
+
+<CodeSnippets step={2} />
+
+Before each call, `compact()` checks the size of `history` against a target called `budget`. If the list is too large, it replaces eligible results with references right in that list. That's why `ask_model()` sees the changes immediately.
+
+I set a deliberately small target of 2,500 tokens to see compaction in a short session. For a rough estimate, I count about one token per four characters of serialized message data. This only measures history. The full API request also includes the instructions and tool definitions.
+
+<div class="[&>h3]:text-xl [&>h3]:font-medium [&>h3]:border-0">
+
+### Which results can Python move?
+
+Before turn 5, history reached an estimated 2,941 tokens. Python had four results to choose from, in this order.
+
+1. The original log from all 48 requests.
+2. The list of project files.
+3. The settings in `config.json`.
+4. The Python handler in `main.py`.
+
+I wanted the agent to keep the files it had just opened. I protected the three newest tool results, which left the original log.
+
+<Callout variant="warning" title="Why HTTP 500 errors weren't protected as tool errors">
+
+I keep tool errors in history, so why was a log full of HTTP 500 errors eligible for compaction? Because `replay_requests()` ran cleanly and returned all 48 lines. A failed edit, on the other hand, is an error from the tool itself, and Gemini needs that feedback to try again.
+
+</Callout>
+
+Python leaves my messages and Gemini's replies intact. To choose among the remaining tool results, it looks for duplicates first. A `fingerprint` identifies a particular combination of tool name, arguments and output. The `latest` dictionary points to the newest copy.
+
+<CodeSnippets step={3} />
+
+After duplicates, Python tries older results of at least 250 estimated tokens and older copies that Gemini previously retrieved. It checks the size after each replacement and stops once history fits or there's nothing left to move.
+
+The first log qualified. Python saved it as `arc_001`. That ID alone wouldn't tell Gemini what's in the archive, so I included the tool name and the turn that produced the result in the reference.
+
+<LogDiagram />
+
+In the code below, `entry` holds the original result and `marker` is the reference. The variable `existing` holds the ID of an identical copy if Python has already saved one. Otherwise, `archive.store()` creates a new ID.
+
+<CodeSnippets step={4} />
+
+Only the contents of the response change. Gemini's original tool request stays paired with its response. Before the fifth call, the history estimate fell from **2,941 to 1,393 tokens**.
+
+### How does Gemini get the log back?
+
+I added a tool called `retrieve_context`. Its description tells Gemini it can request an exact copy of an earlier result by ID. When Gemini asks for `arc_001`, Python checks that the ID exists and that the agent hasn't already retrieved it three times. Here's what the tool returns on a successful lookup.
+
+<CodeSnippets step={5} />
+
+The copy goes back into history as a new tool result. I marked it as historical because an old log can explain why a refund failed. To check whether the fix works now, the agent needs a fresh replay.
+
+</div>
+
+## How Gemini recovered the original error
+
+Gemini requested the log twice. The first time was on turn 6, just one call after Python moved it. The agent was still debugging the checkout API.
+
+All five failures involved Japanese yen. The app divides an amount by a configured value to format it. For dollars, 3,200 cents divided by 100 gives 32.00. For yen, the amount is already in whole units. The divisor should have been 1. It was 0.
+
+Gemini's first edit failed because the indentation didn't match the file. It read the settings again, corrected the divisor and replayed the requests. All five failures became successful responses. The other 43 entries were unchanged.
+
+By turn 10, Python had replaced the retrieved copy with the same reference again. So when Gemini reported the fix on turn 11, it could see the successful replay and a reference to the original log. That's when my program sent the follow-up.
+
+> Finance is looking into the failed refund for order ORD-4109. What were the original request ID, error and trace ID?
+
+The corrected app now printed this line for that refund.
+
+<div class="log">
+  <p>POST /v1/refunds · ORD-4109 · 3,200 JPY</p>
+  <p class="plus">req_0129 · 200 · formatted=3200</p>
+</div>
+
+Gemini requested `arc_001` again on turn 12. On turn 13, it gave me all three details from the original failure.
+
+<div class="log">
+  <p>POST /v1/refunds · ORD-4109 · 3,200 JPY</p>
+  <p class="minus">req_0129 · 500 · ZeroDivisionError</p>
+  <p>trace=trc_50814c7b</p>
+</div>
+
+I compared the retrieved snapshot with the first tool output in the saved run. They matched exactly. I also checked that the final answer contained all three values from the right refund.
+
+<details>
+<summary>See all 13 turns and the two prompts</summary>
+
+I used `gemini-3.5-flash-lite` with a local sample app. I wrote both prompts in advance. The second prompt went into the same conversation after Gemini's first answer. Neither prompt supplied an archive ID.
+
+**First prompt**
+
+> Our checkout API started returning HTTP 500 errors after a config change. Run replay_requests first to capture the original outage log. Then inspect the project files, apply the minimal safe config fix, and run replay_requests again to verify the sample requests complete without HTTP 500 errors. Summarize the root cause, the config change, and the replay result.
+
+**Follow-up**
+
+> Before we close the incident: Finance escalated the failed POST /v1/refunds request for order ORD-4109 (customer cust_884). Give the exact request_id, error, and trace_id from the original outage log for that failure.
+
+1. Replay the 48 requests.
+2. List the project files.
+3. Read the settings.
+4. Read the handler.
+5. Python archives the first log. Gemini requests the sample inputs.
+6. Retrieve the original log.
+7. Try the edit. Python rejects it.
+8. Read the settings again.
+9. Correct the yen divisor.
+10. Python replaces the retrieved copy with the same reference. Gemini requests another replay.
+11. Report the fix. Python adds the follow-up.
+12. Retrieve the original log again.
+13. Answer the question about the refund.
+
+</details>
+
+## What does recovery cost?
+
+Moving the log out of the conversation cut the history estimate by more than half on turn 5. But both times Gemini asked for the log back, Python sent all 48 lines again. A smaller request on one turn tells us very little about the cost of the whole session.
+
+The last call carried an estimated **5,312 tokens of history**, more than twice my target. My own rule protected the newest results, including the recovered log. The 2,500-token target tells Python when to start looking for space. It doesn't guarantee how much space it can find.
+
+To find out whether the policy helps, I'd run the same tasks with and without compaction, keep the model fixed and compare the answers, total input tokens and elapsed time. One successful recovery leaves that question open.
+
+There's one change I'd make to the tool first. I'd let Gemini search an archived log by order ID. Finance needed one line. I sent all 48.
+
+<aside class="reading-aside">
+<strong>Further reading</strong>
+
+[Anthropic on context engineering for agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) · [JetBrains Research on managing long agent sessions](https://blog.jetbrains.com/research/2025/12/efficient-context-management/)
+
+</aside>
+
+I'm Hamed, a software engineer focused on the reliability of LLM-powered applications. You can find me on [LinkedIn](https://www.linkedin.com/in/hamedbavarnegin/).
