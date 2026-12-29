@@ -81,13 +81,13 @@ Here's a short excerpt from what `replay_requests()` returned on turn 1, with th
   <pre><span class="ln ctx">...</span><span class="ln ctx">09:10:47Z req_0108 POST /v1/checkout order=ORD-4086 currency=JPY amount=4800 status=500 error=ZeroDivisionError trace=trc_c735a353</span><span class="ln ctx">...</span><span class="ln ctx">09:13:19Z req_0128 GET  /v1/quotes   order=ORD-4108 currency=USD amount=3999 status=200 formatted=39.99</span><span class="ln hl">09:13:27Z req_0129 POST /v1/refunds  order=ORD-4109 currency=JPY amount=3200 status=500 error=ZeroDivisionError trace=trc_50814c7b</span><span class="ln ctx">09:13:34Z req_0130 POST /v1/checkout order=ORD-4110 currency=USD amount=6400 status=200 formatted=64.00</span><span class="ln ctx">...</span><span class="ln">Summary: 48 requests, 39 ok (200), 4 client_error (4xx), 5 server_error (500)</span></pre>
 </div>
 
-Now imagine compacting those 48 lines into a one-sentence summary:
+The usual way to compact a log like this is **lossy summarization**: replace all 48 lines in `history` with a short summary, something like:
 
 > Five requests failed while formatting amounts in Japanese yen. All five raised a division by zero error.
 
-That's plenty to find and fix the bug, but it wipes out every request ID and trace ID like `trc_50814c7b`. If someone asks about a specific refund five turns later, that summary is useless.
+That saves tokens right away and still gives the agent enough to track down the config bug. The catch is that summarization is a one-way street. Once those 48 lines are replaced by two sentences, every per-request detail (`req_0129`, `ORD-4109`, `trc_50814c7b`) is gone from the conversation for good. If someone follows up five turns later asking why one specific refund failed, the agent has nothing left to check.
 
-I wanted the smaller history without throwing the evidence away. Instead of summarizing and discarding the log, I kept a copy outside the conversation in a temporary archive and left a small reference behind so Gemini could ask for it again.
+To shrink `history` without permanently discarding evidence, I switched to **reversible compaction** (archive by reference). Instead of summarizing and throwing away the log, Python saves the exact 48-line output in an in-memory archive outside the prompt and leaves a small pointer with an ID (`arc_001`) in its place. Turns that don't need the log stay small, and if a later question needs an exact line, Gemini can pull the original back unchanged.
 
 </div>
 
