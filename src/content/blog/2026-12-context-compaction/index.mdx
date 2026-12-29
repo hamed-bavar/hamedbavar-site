@@ -81,11 +81,18 @@ In the haystack test, I know what I'm looking for when I ask the question. My ag
 
 If I knew from the start that I only cared about ORD-4109, I could filter the log before sending it to Gemini. That's **context selection**. But I asked the agent to investigate all five failures. It needed the full log at the start. Does it still need every line on every turn?
 
-Here's what compaction could look like for those 48 lines. Imagine replacing them with this summary.
+Here's a short excerpt from the 48 lines `replay_requests()` returned on turn 1, with the `ORD-4109` refund highlighted:
+
+<div class="code-wrap">
+  <div class="code-cap"><span>replay_requests() · excerpt of 48 log lines + summary</span></div>
+  <pre><span class="ln ctx">...</span><span class="ln ctx">09:10:47Z req_0108 POST /v1/checkout order=ORD-4086 currency=JPY amount=4800 status=500 error=ZeroDivisionError trace=trc_c735a353</span><span class="ln ctx">...</span><span class="ln ctx">09:13:19Z req_0128 GET  /v1/quotes   order=ORD-4108 currency=USD amount=3999 status=200 formatted=39.99</span><span class="ln hl">09:13:27Z req_0129 POST /v1/refunds  order=ORD-4109 currency=JPY amount=3200 status=500 error=ZeroDivisionError trace=trc_50814c7b</span><span class="ln ctx">09:13:34Z req_0130 POST /v1/checkout order=ORD-4110 currency=USD amount=6400 status=200 formatted=64.00</span><span class="ln ctx">...</span><span class="ln">Summary: 48 requests, 39 ok (200), 4 client_error (4xx), 5 server_error (500)</span></pre>
+</div>
+
+Now imagine compacting those 48 lines into this summary instead:
 
 > Five requests failed while formatting amounts in Japanese yen. All five raised a division by zero error.
 
-That gives me a good lead on the bug. It also leaves out every trace ID. If someone asks about a specific refund later, the summary can't answer the question.
+That gives me a good lead on the bug. It also drops every request ID and trace ID like `trc_50814c7b`. If someone asks about a specific refund later, the summary can't answer the question.
 
 I wanted the shorter conversation and a way to recover the exact error. So I kept a copy of the full log outside the conversation, in a temporary archive. In its place I left a short reference that Gemini could use to ask for the log again.
 

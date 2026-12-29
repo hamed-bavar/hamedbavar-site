@@ -1,45 +1,265 @@
----
-const rows = [
-  ['System instructions', 'How to check the current app state'],
-  ['Tool definitions', 'Which actions Gemini can request'],
-  ['User message', 'Fix the checkout API'],
-  ['Previous model reply', 'Please replay the sample requests'],
-  ['Tool result', '48 log lines and a summary'],
-];
----
-<figure>
-  {[false, true].map(mobile => {
-    const w = mobile ? 340 : 680;
-    const dy = mobile ? 67 : 49;
-    const bottom = 54 + rows.length * dy;
-    return (
-      <svg class={mobile ? 'compact' : 'wide'} viewBox={`0 0 ${w} ${bottom + 96}`} role="img" aria-label="On the second call, Python sends instructions, tool definitions and three history items to Gemini. The history contains the task, Gemini's request to replay the app and the log.">
-        <text x="18" y="29" class="caption">WHAT PYTHON SENDS ON TURN 2</text>
-        {rows.map(([name, value], i) => (
-          <g transform={`translate(14 ${46 + i * dy})`}>
-            <rect width={w-28} height={dy-5} rx="6" class={i >= 2 ? 'history' : ''}/>
-            <text x="13" y={mobile ? 24 : 28} font-weight="600">{name}</text>
-            <text x={mobile ? 13 : 252} y={mobile ? 47 : 28}>{value}</text>
-          </g>
-        ))}
-        <path d={`M${w/2} ${bottom-12}v36m-5 -6l5 6 5 -6`} />
-        <text x={w/2} y={bottom+50} text-anchor="middle" font-weight="600">Gemini</text>
-        <text x={w/2} y={bottom+73} text-anchor="middle">Requests the list of files</text>
+<figure class="ctx-fig" aria-label="Turn 2 API request from Python to Gemini, split into fixed config and growing history">
+  <div class="ctx-body">
+    <div class="ctx-eyebrow">TURN 2 API REQUEST · PYTHON → GEMINI</div>
+
+    <div class="ctx-group ctx-fixed">
+      <div class="ctx-group-head">
+        <span class="ctx-group-title">Fixed every turn</span>
+        <code class="ctx-pill">config</code>
+      </div>
+      <div class="ctx-rows">
+        <div class="ctx-row">
+          <span class="ctx-key"><code>system_instruction</code></span>
+          <span class="ctx-val">Standing rules for the agent</span>
+        </div>
+        <div class="ctx-row">
+          <span class="ctx-key"><code>tools</code></span>
+          <span class="ctx-val">Functions Gemini can call (<code>replay_requests</code>, <code>list_files</code>, ...)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctx-group ctx-history">
+      <div class="ctx-group-head">
+        <span class="ctx-group-title">Grows every turn</span>
+        <code class="ctx-pill ctx-pill-accent">contents = history</code>
+      </div>
+      <div class="ctx-rows">
+        <div class="ctx-row">
+          <span class="ctx-key"><span class="ctx-step">1</span> User</span>
+          <span class="ctx-val">Fix the checkout API</span>
+        </div>
+        <div class="ctx-row">
+          <span class="ctx-key"><span class="ctx-step">2</span> Gemini</span>
+          <span class="ctx-val">Call <code>replay_requests()</code></span>
+        </div>
+        <div class="ctx-row ctx-row-heavy">
+          <span class="ctx-key"><span class="ctx-step">3</span> Tool result</span>
+          <span class="ctx-val">48 log lines from <code>replay_requests()</code></span>
+        </div>
+      </div>
+      <div class="ctx-append">+ every later tool call and result appends here</div>
+    </div>
+
+    <div class="ctx-arrow" aria-hidden="true">
+      <svg width="16" height="26" viewBox="0 0 16 26" fill="none">
+        <path d="M8 1v22m-5-5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
-    );
-  })}
-  <figcaption>The last three rows come from <code>history</code>. They show what I asked, what Gemini requested and what Python returned.</figcaption>
+    </div>
+
+    <div class="ctx-reply">
+      <div class="ctx-reply-label">GEMINI RESPONDS</div>
+      <div class="ctx-reply-val">Call <code>list_files()</code></div>
+    </div>
+  </div>
+
+  <figcaption>
+    Because the API is stateless, Python resends <code>config</code> and the entire <code>history</code> list on every turn.
+  </figcaption>
 </figure>
+
 <style>
-figure{margin:1.75rem 0;border:1px solid var(--border);border-radius:12px;background:var(--card);overflow:hidden}
-svg{display:block;width:100%;height:auto}
-text{fill:var(--foreground);font-size:16px}
-.compact text{font-size:14px}
-text.caption,.compact text.caption{fill:var(--muted-foreground);font-weight:650;font-size:12px;letter-spacing:1px}
-rect{fill:var(--background);stroke:var(--border)}
-.history{fill:var(--tint)}
-path{fill:none;stroke:var(--muted-foreground);stroke-width:1.5}
-figcaption{font-size:14px;line-height:1.6;border-top:1px solid var(--border);padding:12px 18px;color:var(--muted-foreground)}
-.compact{display:none}
-@media(max-width:620px){.compact{display:block}.wide{display:none}}
+  .ctx-fig {
+    margin: 1.75rem 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--card);
+    overflow: hidden;
+  }
+
+  .ctx-body {
+    padding: 18px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .ctx-eyebrow {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--muted-foreground);
+  }
+
+  .ctx-group {
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .ctx-fixed {
+    background: var(--background);
+    border: 1px solid var(--border);
+  }
+
+  .ctx-history {
+    background: var(--tint);
+    border: 1.5px dashed var(--code);
+  }
+
+  .ctx-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ctx-group-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  .ctx-history .ctx-group-title {
+    color: var(--code);
+  }
+
+  .ctx-pill {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted-foreground);
+  }
+
+  .ctx-pill-accent {
+    color: var(--code);
+    border-color: color-mix(in oklab, var(--code) 45%, var(--border));
+  }
+
+  .ctx-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ctx-row {
+    display: grid;
+    grid-template-columns: 165px minmax(0, 1fr);
+    gap: 10px;
+    align-items: baseline;
+    padding: 8px 11px;
+    border-radius: 7px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+
+  .ctx-fixed .ctx-row {
+    background: var(--card);
+  }
+
+  .ctx-history .ctx-row {
+    background: var(--background);
+  }
+
+  .ctx-row-heavy {
+    border-color: color-mix(in oklab, var(--code) 45%, var(--border));
+  }
+
+  .ctx-key {
+    font-weight: 600;
+    color: var(--foreground);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .ctx-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--tint);
+    color: var(--code);
+    border: 1px solid color-mix(in oklab, var(--code) 40%, var(--border));
+    flex-shrink: 0;
+  }
+
+  .ctx-val {
+    color: var(--muted-foreground);
+  }
+
+  .ctx-row-heavy .ctx-val {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+
+  .ctx-row code,
+  .ctx-reply code,
+  figcaption code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    color: var(--foreground);
+  }
+
+  .ctx-append {
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--muted-foreground);
+    padding-left: 4px;
+  }
+
+  .ctx-arrow {
+    display: flex;
+    justify-content: center;
+    color: var(--muted-foreground);
+    margin: -2px 0;
+  }
+
+  .ctx-reply {
+    align-self: center;
+    text-align: center;
+    padding: 10px 20px;
+    border-radius: 10px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    min-width: 220px;
+  }
+
+  .ctx-reply-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--muted-foreground);
+    margin-bottom: 3px;
+  }
+
+  .ctx-reply-val {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+
+  figcaption {
+    font-size: 14px;
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+    padding: 12px 18px;
+    color: var(--muted-foreground);
+  }
+
+  @media (max-width: 620px) {
+    .ctx-body {
+      padding: 14px;
+    }
+
+    .ctx-row {
+      grid-template-columns: 1fr;
+      gap: 3px;
+      font-size: 14px;
+    }
+  }
 </style>
