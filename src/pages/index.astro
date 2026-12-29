@@ -2,6 +2,7 @@
 import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import { PostList, type PostRow } from '../components/PostList';
+import { AdminDraftsBar } from '../components/AdminDraftsBar';
 import SeriesCard from '../components/SeriesCard.astro';
 import { AUTHOR, SERIES, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { formatDate, getPosts, readingMinutes, seriesPosts } from '../lib/posts';
@@ -40,6 +41,8 @@ const websiteSchema = {
 	<div class="mx-auto max-w-[1040px] px-5 pt-14 pb-20 sm:px-8">
 		<h1 class="mb-2 text-4xl font-bold tracking-tight">Writing</h1>
 		<p class="mb-8 max-w-[620px] text-[17px] text-muted-foreground">{SITE_DESCRIPTION}</p>
+
+		<AdminDraftsBar client:load />
 
 		{
 			seriesKey && firstOfSeries && (

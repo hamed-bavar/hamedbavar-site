@@ -1,0 +1,155 @@
+---
+import ArticlePage from '../../components/ArticlePage.astro';
+import { isAdmin } from '../../lib/admin-auth';
+import { isPublishConfigured } from '../../lib/github-publish';
+import { getAllPosts } from '../../lib/posts';
+
+export const prerender = false;
+
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+
+if (!isAdmin(Astro.cookies)) {
+	return new Response('Not found', {
+		status: 404,
+		headers: {
+			'X-Robots-Tag': 'noindex, nofollow',
+			'Cache-Control': 'private, no-store',
+		},
+	});
+}
+
+const rawSlug = Astro.params.slug ?? '';
+const slug = rawSlug.replace(/^\/+|\/+$/g, '');
+const allPosts = await getAllPosts();
+const post = allPosts.find((p) => p.id === slug);
+
+if (!post) {
+	return new Response('Not found', {
+		status: 404,
+		headers: {
+			'X-Robots-Tag': 'noindex, nofollow',
+			'Cache-Control': 'private, no-store',
+		},
+	});
+}
+
+const isDraft = post.data.draft;
+const canPublish = isPublishConfigured();
+---
+
+<ArticlePage post={post} posts={allPosts} isPreview={true}>
+	<div slot="banner" class="sticky top-0 z-30 border-b bg-card/95 backdrop-blur">
+		<div class="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm sm:px-8">
+			<div class="flex flex-wrap items-center gap-2.5">
+				<span
+					class:list={[
+						'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+						isDraft
+							? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+							: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+					]}
+				>
+					{isDraft ? 'Draft preview · Only visible to you' : 'Published'}
+				</span>
+				<span id="publish-status" class="text-muted-foreground"></span>
+			</div>
+			<div class="flex items-center gap-2">
+				<a
+					href="/admin"
+					class="inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium text-foreground hover:bg-accent"
+				>
+					Admin
+				</a>
+				{!isDraft && (
+					<a
+						href={`/blog/${post.id}/`}
+						class="inline-flex h-8 items-center rounded-md border px-3 text-xs font-medium text-foreground hover:bg-accent"
+					>
+						Public URL ↗
+					</a>
+				)}
+				<button
+					id="publish-btn"
+					type="button"
+					data-slug={post.id}
+					data-action={isDraft ? 'publish' : 'unpublish'}
+					disabled={!canPublish}
+					class:list={[
+						'inline-flex h-8 items-center rounded-md px-3.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+						isDraft
+							? 'bg-primary text-primary-foreground hover:opacity-90'
+							: 'border text-foreground hover:bg-accent',
+					]}
+				>
+					{isDraft ? 'Publish now' : 'Move to draft'}
+				</button>
+			</div>
+		</div>
+	</div>
+</ArticlePage>
+
+<script is:inline>
+	(() => {
+		const btn = document.getElementById('publish-btn');
+		const status = document.getElementById('publish-status');
+		if (!btn || !status) return;
+
+		async function waitForLive(url, expectOk) {
+			for (let i = 0; i < 24; i++) {
+				await new Promise((r) => setTimeout(r, 4000));
+				try {
+					const res = await fetch(`${url}?_=${Date.now()}`, { cache: 'no-store' });
+					if ((expectOk && res.ok) || (!expectOk && res.status === 404)) {
+						return true;
+					}
+				} catch {}
+			}
+			return false;
+		}
+
+		btn.addEventListener('click', async () => {
+			const slug = btn.dataset.slug;
+			const action = btn.dataset.action;
+			const publishing = action === 'publish';
+			const confirmText = publishing
+				? `Publish "${slug}" to www.hamed-bavar.dev for everyone?`
+				: `Move "${slug}" back to private draft?`;
+			if (!window.confirm(confirmText)) return;
+
+			btn.disabled = true;
+			status.textContent = publishing ? 'Committing to GitHub...' : 'Updating frontmatter on GitHub...';
+
+			try {
+				const res = await fetch('/api/admin/publish', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ slug, publish: publishing }),
+				});
+				const data = await res.json();
+				if (!res.ok || !data.ok) {
+					status.textContent = data.error || 'Failed to update post.';
+					btn.disabled = false;
+					return;
+				}
+				status.textContent = publishing
+					? 'Committed! Waiting for Vercel deploy (~30s)...'
+					: 'Committed! Waiting for Vercel rebuild (~30s)...';
+
+				const ready = await waitForLive(data.publicUrl, publishing);
+				if (publishing && ready) {
+					status.innerHTML = `Live now! <a href="${data.publicUrl}" class="underline font-medium text-foreground">Open public post →</a>`;
+					btn.textContent = 'Published';
+				} else if (publishing) {
+					status.innerHTML = `Committed to GitHub. Check <a href="${data.publicUrl}" class="underline font-medium text-foreground">public post</a> in a moment.`;
+				} else {
+					status.textContent = ready ? 'Moved back to private draft.' : 'Committed to GitHub; rebuild in progress.';
+					btn.textContent = 'Moved to draft';
+				}
+			} catch (err) {
+				status.textContent = 'Network error while calling /api/admin/publish.';
+				btn.disabled = false;
+			}
+		});
+	})();
+</script>

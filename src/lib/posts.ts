@@ -4,7 +4,15 @@ export type Post = CollectionEntry<'blog'>;
 
 /** Published posts, newest first. Drafts are included only in `npm run dev`. */
 export async function getPosts(): Promise<Post[]> {
-	const posts = await getCollection('blog', ({ data }) => import.meta.env.DEV || !data.draft);
+	const posts = await getCollection('blog', ({ data }) =>
+		!data.archived && (import.meta.env.DEV || !data.draft)
+	);
+	return posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+}
+
+/** All non-archived posts (published + drafts), newest first, for authenticated admin previews. */
+export async function getAllPosts(): Promise<Post[]> {
+	const posts = await getCollection('blog', ({ data }) => !data.archived);
 	return posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 }
 

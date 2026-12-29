@@ -1,0 +1,231 @@
+---
+import { getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { Badge } from './ui/badge';
+import { buttonVariants } from './ui/button';
+import { AUTHOR, SERIES } from '../consts';
+import { formatDate, type Post, readingMinutes, seriesPosts } from '../lib/posts';
+
+interface Props {
+	post: Post;
+	posts: Post[];
+	isPreview?: boolean;
+}
+
+const { post, posts, isPreview = false } = Astro.props;
+const { data } = post;
+const socialImage = data.socialImage
+	? await getImage({ src: data.socialImage, width: 1200, height: 630, format: 'jpeg', quality: 90 })
+	: undefined;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+const series = data.series ? SERIES[data.series] : undefined;
+const inSeries = data.series ? seriesPosts(posts, data.series) : [];
+const idx = inSeries.findIndex((p) => p.id === post.id);
+const prev = idx > 0 ? inSeries[idx - 1] : undefined;
+const next = idx >= 0 && idx < inSeries.length - 1 ? inSeries[idx + 1] : undefined;
+---
+
+<Base
+	title={isPreview && data.draft ? `[Draft] ${data.title}` : data.title}
+	description={data.description}
+	type="article"
+	socialImage={socialImage?.src}
+	publishedTime={data.pubDate}
+	modifiedTime={data.updatedDate}
+	noindex={isPreview || data.draft}
+	schema={
+		isPreview || data.draft
+			? undefined
+			: {
+					'@type': 'BlogPosting',
+					headline: data.title,
+					image: socialImage && new URL(socialImage.src, Astro.site).href,
+					description: data.description,
+					datePublished: data.pubDate.toISOString(),
+					dateModified: (data.updatedDate ?? data.pubDate).toISOString(),
+					url: new URL(Astro.url.pathname, Astro.site).href,
+					author: { '@type': 'Person', name: AUTHOR.name, url: new URL('/about/', Astro.site).href },
+				}
+	}
+>
+	<slot name="banner" />
+	<div class="mx-auto flex max-w-[1040px] items-start gap-14 xl:gap-8 px-5 pt-10 pb-20 sm:px-8">
+		<article class="min-w-0 max-w-[700px] flex-1">
+			<a href={isPreview ? '/admin' : '/'} class={buttonVariants({ variant: 'ghost', size: 'sm', className: '-ml-3 text-muted-foreground' })}>
+				{isPreview ? '← Back to admin' : '← All writing'}
+			</a>
+
+			<div class="mt-6 mb-3.5 flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground">
+				<Badge variant="secondary">{data.topic}</Badge>
+				<time datetime={data.pubDate.toISOString()}>{formatDate(data.pubDate, 'long')}</time>
+				<span>·</span>
+				<span>{readingMinutes(post.body)} min read</span>
+				{data.draft && <Badge variant="outline">Draft</Badge>}
+			</div>
+			<h1 class:list={['text-[40px] leading-[1.15] font-bold tracking-tight', data.showSubtitle ? 'mb-3' : 'mb-7']}>{data.title}</h1>
+			{data.showSubtitle && <p class="mb-7 text-[19px] text-muted-foreground">{data.description}</p>}
+
+			{socialImage && (
+				<img src={socialImage.src} alt="" width="1200" height="630"
+					class="mb-9 w-full rounded-xl" fetchpriority="high" />
+			)}
+
+			{
+				series && (
+					<div class="mb-9 rounded-xl border px-5 py-4">
+						<div class="text-xs font-medium text-muted-foreground">
+							Series · part {data.seriesPart} of {series.parts}
+						</div>
+						<div class="mb-2 font-semibold">{series.title}</div>
+						<ol class="flex flex-col gap-0.5 text-[15px]">
+							{inSeries.map((p) =>
+								p.id === post.id ? (
+									<li class="font-semibold">
+										{p.data.seriesPart}. {p.data.title} <span class="text-xs font-medium text-muted-foreground">(you are here)</span>
+									</li>
+								) : (
+									<li>
+										<a href={isPreview && p.data.draft ? `/preview/${p.id}/` : `/blog/${p.id}/`} class="text-muted-foreground underline underline-offset-4 hover:text-foreground">
+											{p.data.seriesPart}. {p.data.title}
+										</a>
+									</li>
+								),
+							)}
+						</ol>
+					</div>
+				)
+			}
+
+			<div class="prose max-w-none text-[17px] leading-[1.75]">
+				<Content />
+			</div>
+
+			{
+				(data.linkedinPost || data.repo) && (
+					<div class="mt-10 flex flex-wrap gap-2.5 border-t pt-7">
+						{data.linkedinPost && <a href={data.linkedinPost} class={buttonVariants()}>Discuss on LinkedIn</a>}
+						{data.repo && <a href={data.repo} class={buttonVariants({ variant: 'outline' })}>Code on GitHub</a>}
+					</div>
+				)
+			}
+
+			{
+				(prev || next) && (
+					<nav class="mt-9 flex gap-4" aria-label="Series navigation">
+						{prev ? (
+							<a href={`/blog/${prev.id}/`} class="flex-1 rounded-xl border px-4.5 py-3.5 hover:bg-accent">
+								<div class="text-[13px] text-muted-foreground">← Previous</div>
+								<div class="text-[15px] font-medium">{prev.data.title}</div>
+							</a>
+						) : <span class="flex-1" />}
+						{next ? (
+							<a href={`/blog/${next.id}/`} class="flex-1 rounded-xl border px-4.5 py-3.5 text-right hover:bg-accent">
+								<div class="text-[13px] text-muted-foreground">Next →</div>
+								<div class="text-[15px] font-medium">{next.data.title}</div>
+							</a>
+						) : <span class="flex-1" />}
+					</nav>
+				)
+			}
+		</article>
+
+		{
+			toc.length > 1 && (
+				<aside class="sticky top-6 hidden w-[220px] xl:w-[244px] shrink-0 pt-16 lg:block">
+					<div class="mb-2.5 text-sm font-semibold">On this page</div>
+					<nav data-toc aria-label="On this page" class="flex flex-col gap-2 border-l text-sm">
+						{toc.map((h) => (
+							<a
+								href={`#${h.slug}`}
+								class:list={[
+									'text-muted-foreground transition-colors hover:text-foreground aria-[current=location]:font-medium aria-[current=location]:text-foreground aria-[current=location]:shadow-[-1.5px_0_0_var(--code)]',
+									h.depth === 3 ? 'toc-child relative pl-[37px] text-[13px] leading-5' : 'pl-[15px]',
+								]}
+							>
+								{h.text}
+							</a>
+						))}
+					</nav>
+				</aside>
+			)
+		}
+	</div>
+
+	{
+		toc.length > 1 && (
+			<script is:inline>
+				(() => {
+					const links = Array.from(document.querySelectorAll('[data-toc] a[href^="#"]'));
+					const entries = links
+						.map((link) => ({
+							link,
+							heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+						}))
+						.filter((item) => item.heading);
+					if (!entries.length) return;
+
+					let frame = 0;
+					function update() {
+						frame = 0;
+						const atBottom =
+							window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+						let active = null;
+						if (atBottom) {
+							active = entries[entries.length - 1].link;
+						} else {
+							const cutoff = Math.min(180, window.innerHeight * 0.25);
+							for (const { link, heading } of entries) {
+								if (heading.getBoundingClientRect().top <= cutoff) active = link;
+							}
+						}
+						for (const { link } of entries) {
+							if (link === active) link.setAttribute('aria-current', 'location');
+							else link.removeAttribute('aria-current');
+						}
+					}
+
+					function schedule() {
+						if (!frame) frame = requestAnimationFrame(update);
+					}
+
+					window.addEventListener('scroll', schedule, { passive: true });
+					window.addEventListener('resize', schedule, { passive: true });
+					window.addEventListener('hashchange', update);
+					update();
+				})();
+			</script>
+		)
+	}
+</Base>
+
+<style>
+	.toc-child::before,
+	.toc-child::after {
+		content: "";
+		position: absolute;
+		left: 16px;
+		pointer-events: none;
+	}
+
+	.toc-child::before {
+		top: -6px;
+		height: 16px;
+		width: 12px;
+		border-left: 1px solid var(--border);
+		border-bottom: 1px solid var(--border);
+		border-bottom-left-radius: 4px;
+	}
+
+	.toc-child:has(+ .toc-child)::after {
+		top: 5px;
+		bottom: -3px;
+		border-left: 1px solid var(--border);
+	}
+
+	.toc-child:is(:hover, [aria-current="location"])::before {
+		border-color: var(--code);
+	}
+</style>

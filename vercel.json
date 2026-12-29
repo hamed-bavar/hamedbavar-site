@@ -1,28 +1,16 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "routes": [
+  "redirects": [
     {
-      "src": "/(.*)",
+      "source": "/:path*",
       "has": [
         {
           "type": "host",
           "value": "hamedbavar-site.vercel.app"
         }
       ],
-      "status": 308,
-      "headers": {
-        "Location": "https://www.hamed-bavar.dev/$1"
-      }
-    },
-    {
-      "src": "/sitemap.xml",
-      "status": 308,
-      "headers": {
-        "Location": "/sitemap-index.xml"
-      }
-    },
-    {
-      "handle": "filesystem"
+      "destination": "https://www.hamed-bavar.dev/:path*",
+      "permanent": true
     }
   ]
 }

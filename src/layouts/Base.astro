@@ -18,9 +18,10 @@ interface Props {
 	schema?: Record<string, unknown>;
 	publishedTime?: Date;
 	modifiedTime?: Date;
+	noindex?: boolean;
 }
 
-const { title, description = SITE_DESCRIPTION, type = 'website', schema, publishedTime, modifiedTime } = Astro.props;
+const { title, description = SITE_DESCRIPTION, type = 'website', schema, publishedTime, modifiedTime, noindex = false } = Astro.props;
 const homeTitle = `${SITE_TITLE} · Software & AI Engineering`;
 const fullTitle = title ? `${title} · ${SITE_TITLE}` : homeTitle;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -45,6 +46,7 @@ const imageAlt = socialImage ? title : AUTHOR.name;
 			})();
 		</script>
 		<title>{fullTitle}</title>
+		{noindex && <meta name="robots" content="noindex, nofollow" />}
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonical} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
